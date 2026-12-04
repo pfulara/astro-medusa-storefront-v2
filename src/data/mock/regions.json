@@ -1,0 +1,27 @@
+{
+  "regions": [
+    {
+      "id": "reg_eu_pl",
+      "name": "Poland & Central Europe",
+      "currency_code": "pln",
+      "automatic_taxes": true,
+      "countries": [
+        { "iso_2": "pl", "iso_3": "pol", "name": "POLAND", "display_name": "Poland" },
+        { "iso_2": "cz", "iso_3": "cze", "name": "CZECHIA", "display_name": "Czechia" },
+        { "iso_2": "de", "iso_3": "deu", "name": "GERMANY", "display_name": "Germany" },
+        { "iso_2": "lt", "iso_3": "ltu", "name": "LITHUANIA", "display_name": "Lithuania" },
+        { "iso_2": "sk", "iso_3": "svk", "name": "SLOVAKIA", "display_name": "Slovakia" }
+      ],
+      "payment_providers": [
+        { "id": "pp_stripe_stripe", "is_enabled": true },
+        { "id": "pp_stripe-blik_stripe", "is_enabled": true },
+        { "id": "pp_stripe-przelewy24_stripe", "is_enabled": true },
+        { "id": "pp_system_default", "is_enabled": true },
+        { "id": "pp_paypal_paypal", "is_enabled": false }
+      ]
+    }
+  ],
+  "count": 1,
+  "offset": 0,
+  "limit": 20
+}

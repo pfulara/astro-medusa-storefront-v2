@@ -1,0 +1,82 @@
+---
+import Button from "@/components/ui/Button.astro";
+import Icon from "@/components/ui/Icon.astro";
+import Select from "@/components/ui/Select.astro";
+import type { CheckoutPrefill } from "@/lib/checkout/prefill";
+import CheckoutField from "./CheckoutField.astro";
+
+/**
+ * Step 1: contact details and shipping address. Only the fields needed for the
+ * demo — no payment data. `novalidate`: validation and messages are
+ * handled by a shared module (`lib/store/checkout/details.ts`), the same as on the server.
+ *
+ * Stage 17: a logged-in customer gets pre-filled fields (JSON in the page,
+ * read by `checkout-page.ts`) and an address picker from the address book.
+ */
+interface Props {
+  prefill?: CheckoutPrefill | null;
+}
+
+const { prefill = null } = Astro.props;
+---
+
+<form data-details-form novalidate aria-labelledby="checkout-step-details-title" class="flex flex-col gap-6">
+  <div data-form-alert role="alert" hidden class="flex items-start gap-2 rounded-md border border-danger p-3 text-body-sm text-danger">
+    <Icon name="alert" size={18} class="mt-px shrink-0" />
+    <span data-slot="message"></span>
+  </div>
+
+  <fieldset class="flex min-w-0 flex-col gap-4">
+    <legend class="mb-4 text-body-sm font-semibold">Contact</legend>
+    <CheckoutField
+      name="email"
+      label="Email"
+      type="email"
+      autocomplete="email"
+      required
+      hint="For your order confirmation and delivery updates."
+    />
+  </fieldset>
+
+  {prefill && <script type="application/json" data-checkout-prefill set:html={JSON.stringify(prefill).replace(/</g, "\\u003c")} />}
+
+  <fieldset class="flex min-w-0 flex-col gap-4">
+    <legend class="mb-4 text-body-sm font-semibold">Delivery address</legend>
+    {
+      prefill && prefill.addresses.length > 0 && (
+        <Select
+          id="checkout-saved-address"
+          label="Saved addresses"
+          data-saved-address
+          options={prefill.addresses.map((address) => ({ value: address.id, label: address.label }))}
+          value={prefill.selectedAddressId ?? undefined}
+          hint="Choose an address from your account to fill in the fields below."
+        />
+      )
+    }
+    <div class="grid gap-4 sm:grid-cols-2">
+      <CheckoutField name="firstName" label="First name" autocomplete="shipping given-name" required />
+      <CheckoutField name="lastName" label="Last name" autocomplete="shipping family-name" required />
+    </div>
+    <CheckoutField name="countryCode" label="Country" control="select" autocomplete="shipping country" required />
+    <CheckoutField name="address1" label="Street address" autocomplete="shipping address-line1" required />
+    <CheckoutField name="address2" label="Apartment, suite, etc." autocomplete="shipping address-line2" />
+    <div class="grid gap-4 sm:grid-cols-[minmax(0,10rem)_1fr]">
+      <CheckoutField name="postalCode" label="Postal code" autocomplete="shipping postal-code" required hint="Choose a country first." />
+      <CheckoutField name="city" label="City" autocomplete="shipping address-level2" required />
+    </div>
+    <CheckoutField
+      name="phone"
+      label="Phone"
+      type="tel"
+      inputmode="tel"
+      autocomplete="shipping tel"
+      hint="For delivery updates from the courier."
+    />
+  </fieldset>
+
+  <div class="flex flex-wrap items-center gap-3">
+    <Button type="submit" size="lg" data-details-submit>Continue to delivery</Button>
+    <Button type="button" variant="text" data-details-cancel hidden>Cancel</Button>
+  </div>
+</form>

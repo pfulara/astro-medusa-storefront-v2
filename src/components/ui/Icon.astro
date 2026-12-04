@@ -1,0 +1,32 @@
+---
+import { icons, type IconName } from "./icons";
+
+interface Props {
+  name: IconName;
+  /** Size in px (width = height). */
+  size?: number;
+  /** If provided, the icon is meaningful (role="img" + label). Decorative by default. */
+  title?: string;
+  class?: string;
+}
+
+const { name, size = 20, title, class: className } = Astro.props;
+---
+
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  viewBox="0 0 24 24"
+  width={size}
+  height={size}
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  class:list={["shrink-0", className]}
+  role={title ? "img" : undefined}
+  aria-label={title}
+  aria-hidden={title ? undefined : "true"}
+  focusable="false"
+  set:html={icons[name]}
+/>

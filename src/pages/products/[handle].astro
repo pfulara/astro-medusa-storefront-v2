@@ -1,0 +1,164 @@
+---
+/**
+ * Product page at the stable URL `/products/[handle]`.
+ * Nonexistent product → 404; data source error (e.g. Medusa) → error state
+ * with the appropriate HTTP status, with no placeholder data.
+ */
+import Breadcrumb from "@/components/layout/Breadcrumb.astro";
+import NotFound from "@/components/layout/NotFound.astro";
+import ProductMedia from "@/components/product/ProductMedia.astro";
+import ProductGrid from "@/components/product/ProductGrid.astro";
+import ProductInfo from "@/components/product/ProductInfo.astro";
+import CustomizerPanel from "@/components/three/CustomizerPanel.astro";
+import SectionError from "@/components/home/SectionError.astro";
+import ErrorState from "@/components/ui/ErrorState.astro";
+import Section from "@/components/ui/Section.astro";
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { buildCustomizerConfig } from "@/lib/product/customizer";
+import { loadProductPage } from "@/lib/product/product-page";
+import { resolveModelConfig } from "@/lib/three/model-config";
+import { httpStatusForStoreError } from "@/lib/store/errors";
+import { getCategoryHref, getProductHref } from "@/lib/store/product";
+import { siteName } from "@/config/site";
+import { absoluteUrl, type JsonLd } from "@/lib/seo/core";
+import { getProductDescription, getProductTitle, productJsonLd, productOpenGraphMeta } from "@/lib/seo/product";
+import { getSocialImage } from "@/lib/seo/social-image";
+import { breadcrumbJsonLd } from "@/lib/seo/structured-data";
+
+export const prerender = false;
+
+const handle = Astro.params.handle ?? "";
+const data = await loadProductPage({ handle, url: Astro.url });
+if (data.status === "redirect") return Astro.redirect(data.location, 302);
+if (data.status === "not_found") Astro.response.status = 404;
+if (data.status === "error") Astro.response.status = httpStatusForStoreError(data.error.code);
+
+const product = data.status === "ok" ? data.product : null;
+
+const category = product?.categories[0] ?? null;
+
+/** Images for structured data — the first few are enough (Google picks one). */
+const STRUCTURED_DATA_IMAGES = 4;
+const breadcrumb = product
+  ? [
+      { label: "Home", href: "/" },
+      { label: "Explore", href: "/explore" },
+      ...(category ? [{ label: category.name, href: getCategoryHref(category) }] : []),
+      { label: product.title, href: getProductHref(product) },
+    ]
+  : [];
+
+async function buildSeo() {
+  if (!product) return null;
+  const site = Astro.site;
+  const canonical = absoluteUrl(getProductHref(product), site);
+  const images = product.images.length > 0 ? product.images : product.thumbnail ? [product.thumbnail] : [];
+  const [ogImage, ...structuredImages] = await Promise.all([
+    getSocialImage(product.thumbnail, site, { maxWidth: 1200 }),
+    ...images.slice(0, STRUCTURED_DATA_IMAGES).map((image) => getSocialImage(image, site, { maxWidth: 1200 })),
+  ]);
+  const jsonLd: JsonLd[] = [];
+  if (site && canonical) {
+    jsonLd.push(
+      productJsonLd({
+        product,
+        siteName,
+        url: canonical,
+        images: structuredImages.flatMap((image) => (image ? [image.url] : [])),
+        toAbsolute: (path) => new URL(path, site).href,
+      }),
+      breadcrumbJsonLd(breadcrumb.map((item) => ({ name: item.label, url: new URL(item.href, site).href }))),
+    );
+  }
+  return {
+    title: getProductTitle(product),
+    description: getProductDescription(product, siteName),
+    canonical,
+    ogImage,
+    ogMeta: productOpenGraphMeta(product),
+    jsonLd,
+  };
+}
+const seo = await buildSeo();
+// 3D view for a model from the manifest (stage 07 pipeline) or a remote model from a URL in metadata (stage 16).
+const modelResult = product ? await resolveModelConfig(product) : null;
+if (modelResult?.warning) console.warn(`[product] ${handle}: ${modelResult.warning}`);
+const model = modelResult?.model ?? null;
+const customizerResult = product && data.status === "ok" ? buildCustomizerConfig(product, model, data.selection) : null;
+// A faulty 3D configuration does not disable the page — the product only loses the 3D view / customizer, the reason goes to the log.
+for (const warning of customizerResult?.warnings ?? []) console.warn(`[product] ${handle}: ${warning}`);
+const customizer = customizerResult?.config ?? null;
+const idPrefix = "pdp";
+const relatedHeadingId = "related-title";
+---
+
+<BaseLayout
+  title={seo?.title ?? (data.status === "not_found" ? "Page not found" : "Product")}
+  description={seo?.description}
+  canonical={seo?.canonical}
+  ogImage={seo?.ogImage}
+  ogType={product ? "product" : "website"}
+  ogMeta={seo?.ogMeta}
+  jsonLd={seo?.jsonLd}
+  noindex={data.status !== "ok"}
+>
+  {
+    data.status === "not_found" ? (
+      <NotFound />
+    ) : data.status === "error" ? (
+      <Section spacing="compact">
+        <ErrorState
+          title="We can't load this product right now"
+          description={data.error.message}
+          details={`Error code: ${data.error.code}`}
+        />
+      </Section>
+    ) : (
+      data.status === "ok" && (
+        <>
+          <Section spacing="none" class="pt-6 pb-section-compact">
+            <Breadcrumb
+              class="mb-6"
+              items={breadcrumb.map((item, index) => (index === breadcrumb.length - 1 ? { label: item.label } : item))}
+            />
+            {/* `data-customizing` (product-media.ts): the open customizer panel replaces the product information. */}
+            <div data-pdp class="group/pdp grid gap-8 lg:grid-cols-12 lg:gap-12">
+              <div class="lg:col-span-7">
+                <ProductMedia
+                  images={data.product.images}
+                  productTitle={data.product.title}
+                  idPrefix={idPrefix}
+                  model={model}
+                  customizer={customizer}
+                />
+              </div>
+              <div class="lg:col-span-5">
+                <div class="lg:sticky lg:top-[calc(var(--spacing-header)+1.5rem)]">
+                  <div data-pdp-info class="lg:group-data-customizing/pdp:hidden">
+                    <ProductInfo product={data.product} selection={data.selection} idPrefix={idPrefix} />
+                  </div>
+                  {customizer && <CustomizerPanel config={customizer} idPrefix={idPrefix} />}
+                </div>
+              </div>
+            </div>
+          </Section>
+
+          {(data.related.status === "error" || data.related.data.length > 0) && (
+            <Section labelledby={relatedHeadingId} spacing="compact" class="border-t border-border">
+              <div class="flex flex-col gap-8">
+                <h2 id={relatedHeadingId} class="text-h3 uppercase">
+                  You might also like
+                </h2>
+                {data.related.status === "error" ? (
+                  <SectionError title="We couldn't load related products" error={data.related.error} headingLevel={3} />
+                ) : (
+                  <ProductGrid products={data.related.data} columns={4} headingLevel={3} />
+                )}
+              </div>
+            </Section>
+          )}
+        </>
+      )
+    )
+  }
+</BaseLayout>

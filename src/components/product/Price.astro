@@ -1,0 +1,39 @@
+---
+import { siteLocale } from "@/config/site";
+import { formatMoney, isPriceRangeSingle } from "@/lib/store/money";
+import type { Price, PriceRange } from "@/lib/store/types";
+
+/**
+ * Price presentation. Amounts are formatted solely by `formatMoney` (a single source of
+ * formatting logic). Price range → “From …”; discount → struck-through original price.
+ */
+type Props = { class?: string } & ({ price: Price; range?: never } | { range: PriceRange; price?: never });
+
+const { class: className } = Astro.props;
+const price = "price" in Astro.props ? Astro.props.price : undefined;
+const range = "range" in Astro.props ? Astro.props.range : undefined;
+---
+
+<p class:list={["tabular-nums", className]}>
+  {
+    price && (
+      <>
+        <span class:list={[price.originalAmount && "text-accent"]}>{formatMoney(price.amount, siteLocale)}</span>
+        {price.originalAmount && (
+          <s class="ml-2 text-fg-muted">
+            <span class="sr-only">Original price: </span>
+            {formatMoney(price.originalAmount, siteLocale)}
+          </s>
+        )}
+      </>
+    )
+  }
+  {
+    range &&
+      (isPriceRangeSingle(range) ? (
+        <span>{formatMoney(range.min, siteLocale)}</span>
+      ) : (
+        <span>From {formatMoney(range.min, siteLocale)}</span>
+      ))
+  }
+</p>

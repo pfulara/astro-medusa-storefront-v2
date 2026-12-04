@@ -1,0 +1,95 @@
+---
+import ProductGrid from "@/components/product/ProductGrid.astro";
+import Badge from "@/components/ui/Badge.astro";
+import Button from "@/components/ui/Button.astro";
+import Container from "@/components/ui/Container.astro";
+import Icon from "@/components/ui/Icon.astro";
+import ResponsiveImage from "@/components/ui/ResponsiveImage.astro";
+import Section from "@/components/ui/Section.astro";
+import type { CampaignView } from "@/lib/store/services/homepage";
+import type { LoadResult } from "@/lib/store/services/result";
+import SectionError from "./SectionError.astro";
+
+/**
+ * Seasonal campaign: a full-width banner with an image + campaign products.
+ * `null` in the result means an inactive promotion — the section is not rendered.
+ */
+interface Props {
+  id: string;
+  result: LoadResult<CampaignView | null>;
+}
+
+const { id, result } = Astro.props;
+const headingId = `${id}-title`;
+const campaign = result.status === "ok" ? result.data : null;
+---
+
+{
+  result.status === "error" && (
+    <Section labelledby={headingId} spacing="compact">
+      <h2 id={headingId} class="sr-only">
+        Seasonal campaign
+      </h2>
+      <SectionError title="We couldn't load this campaign" error={result.error} />
+    </Section>
+  )
+}
+
+{
+  campaign && (
+    <section aria-labelledby={headingId} class="py-section">
+      <Container size="wide">
+        <!--
+          Mobile: image above the content (text never goes outside the frame).
+          Desktop: image as the card background, content overlaid; height = max(token, content).
+        -->
+        <div class="relative isolate overflow-hidden rounded-xl bg-inverse text-on-inverse lg:flex lg:min-h-campaign lg:items-center">
+          <div class="relative aspect-4/3 sm:aspect-video lg:absolute lg:inset-0 lg:aspect-auto">
+            {campaign.promotion.imageUrl && (
+              <ResponsiveImage
+                src={campaign.promotion.imageUrl}
+                alt=""
+                widths={[640, 1024, 1400]}
+                sizes="(min-width: 96rem) 96rem, 100vw"
+                class="absolute inset-0 size-full object-cover"
+              />
+            )}
+            <div
+              aria-hidden="true"
+              class="absolute inset-0 bg-linear-to-t from-inverse via-inverse/20 to-transparent lg:bg-linear-to-r lg:from-inverse/90 lg:via-inverse/45"
+            />
+          </div>
+          <div class="relative flex flex-col gap-5 p-6 sm:p-10 lg:max-w-2xl lg:p-16">
+              <div class="flex flex-wrap items-center gap-3">
+                {campaign.promotion.label && (
+                  <p class="text-caption font-semibold tracking-eyebrow uppercase">{campaign.promotion.label}</p>
+                )}
+                {campaign.promotion.displayBadge && <Badge variant="accent">{campaign.promotion.displayBadge}</Badge>}
+              </div>
+              <h2 id={headingId} class="text-h1 uppercase">
+                {campaign.promotion.title}
+              </h2>
+              {campaign.promotion.description && (
+                <p class="max-w-prose text-lead text-on-inverse-muted">{campaign.promotion.description}</p>
+              )}
+              {campaign.promotion.cta && (
+                <Button href={campaign.promotion.cta.href} variant="inverse" size="lg" class="group self-start">
+                  {campaign.promotion.cta.label}
+                  <Icon name="arrow-right" size={18} class="transition-transform group-hover:translate-x-1" />
+                </Button>
+              )}
+          </div>
+        </div>
+      </Container>
+
+      {campaign.products.length > 0 && (
+        <Container class="mt-10">
+          <h3 class="mb-6 text-caption font-semibold tracking-eyebrow text-fg-muted uppercase">
+            In {campaign.promotion.title}
+          </h3>
+          <ProductGrid products={campaign.products} columns={3} headingLevel={4} />
+        </Container>
+      )}
+    </section>
+  )
+}

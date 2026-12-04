@@ -1,0 +1,119 @@
+---
+import Button from "@/components/ui/Button.astro";
+import Icon from "@/components/ui/Icon.astro";
+import { CUSTOMIZED_LABEL } from "@/lib/product/customized-selection";
+import { OPTION_PARAM_PREFIX } from "@/lib/product/product-page";
+import { getOptionStates, type OptionValueStatus, type SelectableProduct, type VariantSelection } from "@/lib/store/variant-selection";
+
+/**
+ * Variant selection: one `fieldset` with radios per product option, in the order of
+ * the options (no assumptions about the “Color” / “Size” names). Values unavailable for the
+ * current selection are disabled and described in text.
+ *
+ * Without JS: a GET form (`?option.<id>=…`), the server resolves the variant.
+ * With JS (`variant-selector.ts`): state updated without a reload.
+ */
+interface Props {
+  product: SelectableProduct;
+  selection: VariantSelection;
+  /** Product page URL (form action without JS). */
+  action: string;
+  idPrefix: string;
+  /**
+   * The option (color) next to which the “Customize” button sits, opening the
+   * customizer panel. Hidden until `product-media.ts` confirms the customizer.
+   * This option also has a “Customized” choice (a custom design instead of a color),
+   * shown by `variant-selector.ts` when the design differs from the colorway.
+   */
+  customizeOptionId?: string | null;
+}
+
+const { product, selection, action, idPrefix, customizeOptionId = null } = Astro.props;
+const states = getOptionStates(product, selection);
+
+const choiceClasses = [
+  "flex h-11 min-w-14 cursor-pointer items-center justify-center rounded-md border border-border-strong bg-surface px-4 text-body-sm font-medium transition-colors select-none",
+  "hover:border-fg",
+  "peer-checked:border-fg peer-checked:bg-fg peer-checked:text-bg",
+  "peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus",
+];
+
+const statusNote: Record<OptionValueStatus, string> = {
+  available: "",
+  sold_out: ", sold out",
+  not_offered: ", unavailable",
+};
+---
+
+<form method="get" action={action} data-variant-form class="flex flex-col gap-6">
+  {
+    states.map((state, optionIndex) => (
+      <fieldset data-option-id={state.optionId} class="flex flex-col gap-3">
+        <legend class="mb-3 text-body-sm font-semibold">
+          {state.title}
+          <span class="font-normal text-fg-muted">
+            <span aria-hidden="true">:</span> <span data-selected-value>{state.selectedValue ?? "Not selected"}</span>
+          </span>
+        </legend>
+        <div class="flex flex-wrap gap-2">
+          {state.values.map((value, valueIndex) => {
+            const id = `${idPrefix}-${optionIndex}-${valueIndex}`;
+            return (
+              <div class="relative">
+                <input
+                  type="radio"
+                  id={id}
+                  name={`${OPTION_PARAM_PREFIX}${state.optionId}`}
+                  value={value.value}
+                  checked={value.selected}
+                  disabled={value.status !== "available" && !value.selected}
+                  data-option-value
+                  data-status={value.status}
+                  class="peer sr-only"
+                />
+                <label
+                  for={id}
+                  class:list={[
+                    ...choiceClasses,
+                    "peer-disabled:cursor-not-allowed peer-disabled:border-border peer-disabled:bg-surface-muted peer-disabled:text-fg-muted peer-disabled:line-through",
+                    "peer-data-[status=sold_out]:line-through peer-data-[status=not_offered]:line-through",
+                  ]}
+                >
+                  {value.value}
+                  <span class="sr-only" data-value-note>
+                    {statusNote[value.status]}
+                  </span>
+                </label>
+              </div>
+            );
+          })}
+          {state.optionId === customizeOptionId && (
+            // No `data-option-value`: it is not a variant option value (customized-selection.ts) and does not go into the form without JS.
+            <div class="relative" hidden data-customized-choice>
+              <input
+                type="radio"
+                id={`${idPrefix}-${optionIndex}-customized`}
+                name={`${OPTION_PARAM_PREFIX}${state.optionId}`}
+                value=""
+                class="peer sr-only"
+              />
+              <label for={`${idPrefix}-${optionIndex}-customized`} class:list={[...choiceClasses, "gap-2"]}>
+                <Icon name="box" size={16} />
+                {CUSTOMIZED_LABEL}
+              </label>
+            </div>
+          )}
+          {state.optionId === customizeOptionId && (
+            <Button variant="outline" size="sm" hidden data-customizer-open class="h-11 self-center">
+              <Icon name="box" size={16} />
+              Customize
+            </Button>
+          )}
+        </div>
+      </fieldset>
+    ))
+  }
+  <div data-variant-submit>
+    <Button type="submit" variant="outline" size="sm">Update selection</Button>
+  </div>
+</form>

@@ -1,0 +1,82 @@
+---
+/**
+ * Account overview (stage 17): greeting, recent orders, shortcuts.
+ */
+import FormAlert from "@/components/account/FormAlert.astro";
+import OrderSummaryCard from "@/components/account/OrderSummaryCard.astro";
+import Button from "@/components/ui/Button.astro";
+import EmptyState from "@/components/ui/EmptyState.astro";
+import ErrorState from "@/components/ui/ErrorState.astro";
+import { loadAccount, requireCustomer } from "@/lib/account/guard";
+import { getCustomer, listOrders } from "@/lib/store/services/customer";
+import AccountLayout from "@/layouts/AccountLayout.astro";
+
+export const prerender = false;
+
+const gate = requireCustomer(Astro);
+if (!gate.ok) return gate.response;
+
+const result = await loadAccount(Astro, "account overview", async () => {
+  const [customer, orders] = await Promise.all([getCustomer(gate.token), listOrders(gate.token, 1)]);
+  return { customer, orders: orders.orders.slice(0, 3), count: orders.count };
+});
+if (result.status === "redirect") return result.response;
+if (result.status === "error") Astro.response.status = 502;
+
+const welcome = Astro.url.searchParams.has("welcome");
+---
+
+<AccountLayout title="Account">
+  {
+    result.status === "error" ? (
+      <ErrorState title="We couldn't load your account" description={result.error.message} />
+    ) : (
+      <div class="flex flex-col gap-10">
+        {welcome && <FormAlert tone="success">Your account is ready. Welcome to FORME.</FormAlert>}
+
+        <section aria-labelledby="recent-orders-title" class="flex flex-col gap-4">
+          <div class="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="recent-orders-title" class="text-h4">Recent orders</h2>
+            {result.data.count > 3 && <a href="/account/orders" class="text-body-sm font-semibold">View all orders</a>}
+          </div>
+          {result.data.orders.length === 0 ? (
+            <EmptyState
+              title="No orders yet"
+              description="Orders placed for your account will show up here."
+              icon="bag"
+              headingLevel={3}
+            />
+          ) : (
+            <ul class="flex flex-col gap-3">
+              {result.data.orders.map((order) => (
+                <li>
+                  <OrderSummaryCard order={order} headingLevel={3} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section aria-labelledby="account-details-title" class="flex flex-col gap-4">
+          <h2 id="account-details-title" class="text-h4">Your details</h2>
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div class="flex flex-col gap-3 rounded-lg border border-border bg-surface p-5">
+              <p class="text-body-sm font-semibold">Profile</p>
+              <p class="text-body-sm text-fg-muted">
+                {[result.data.customer.firstName, result.data.customer.lastName].filter(Boolean).join(" ") || "No name yet"}
+                <br />
+                {result.data.customer.email}
+              </p>
+              <Button href="/account/profile" variant="outline" size="sm" class="self-start">Edit profile</Button>
+            </div>
+            <div class="flex flex-col gap-3 rounded-lg border border-border bg-surface p-5">
+              <p class="text-body-sm font-semibold">Addresses</p>
+              <p class="text-body-sm text-fg-muted">Save delivery addresses to fill in checkout faster.</p>
+              <Button href="/account/addresses" variant="outline" size="sm" class="self-start">Manage addresses</Button>
+            </div>
+          </div>
+        </section>
+      </div>
+    )
+  }
+</AccountLayout>

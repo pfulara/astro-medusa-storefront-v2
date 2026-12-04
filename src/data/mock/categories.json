@@ -1,0 +1,57 @@
+{
+  "product_categories": [
+    {
+      "id": "pcat_lifestyle",
+      "name": "Lifestyle",
+      "handle": "lifestyle",
+      "description": "Everyday sneakers with versatile styling.",
+      "is_active": true,
+      "is_internal": false,
+      "rank": 0,
+      "parent_category_id": null
+    },
+    {
+      "id": "pcat_running",
+      "name": "Running",
+      "handle": "running",
+      "description": "Lightweight, running-inspired sneakers.",
+      "is_active": true,
+      "is_internal": false,
+      "rank": 1,
+      "parent_category_id": null
+    },
+    {
+      "id": "pcat_outdoor",
+      "name": "Outdoor",
+      "handle": "outdoor",
+      "description": "Sneakers inspired by trail and outdoor footwear.",
+      "is_active": true,
+      "is_internal": false,
+      "rank": 2,
+      "parent_category_id": null
+    },
+    {
+      "id": "pcat_retro",
+      "name": "Retro",
+      "handle": "retro",
+      "description": "Vintage-inspired silhouettes with a modern fit.",
+      "is_active": true,
+      "is_internal": false,
+      "rank": 3,
+      "parent_category_id": null
+    },
+    {
+      "id": "pcat_accessories",
+      "name": "Accessories",
+      "handle": "accessories",
+      "description": "Care essentials that keep every pair looking its best.",
+      "is_active": true,
+      "is_internal": false,
+      "rank": 4,
+      "parent_category_id": null
+    }
+  ],
+  "count": 5,
+  "offset": 0,
+  "limit": 100
+}

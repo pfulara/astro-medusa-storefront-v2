@@ -1,0 +1,297 @@
+---
+import CartLineTemplate from "@/components/cart/CartLineTemplate.astro";
+import Badge from "@/components/ui/Badge.astro";
+import Button from "@/components/ui/Button.astro";
+import EmptyState from "@/components/ui/EmptyState.astro";
+import ErrorState from "@/components/ui/ErrorState.astro";
+import Icon from "@/components/ui/Icon.astro";
+import Skeleton from "@/components/ui/Skeleton.astro";
+import Spinner from "@/components/ui/Spinner.astro";
+import { hintBase } from "@/components/ui/styles";
+import type { CheckoutPrefill } from "@/lib/checkout/prefill";
+import CheckoutDetailsForm from "./CheckoutDetailsForm.astro";
+
+/**
+ * Checkout — a single page with three steps: 1. details and address, 2. shipping,
+ * 3. payment and summary. The server renders the “loading” state, because the mock cart
+ * is in localStorage; `checkout-page.ts` shows the proper state after the
+ * `/api/checkout` response: checkout, empty cart or error.
+ *
+ * `placesOrders` (Medusa mode, stage 18): the last step has a payment provider
+ * choice and a “Place order” button. In mock mode the demo ends at the
+ * summary and says so explicitly — no order button.
+ */
+
+interface Props {
+  /** Stage 17: logged-in customer data used to pre-fill the form. */
+  prefill?: CheckoutPrefill | null;
+  /** The mode places orders (Medusa); `false` — the demo ends at the summary. */
+  placesOrders: boolean;
+}
+
+const { prefill = null, placesOrders } = Astro.props;
+
+const steps = [
+  { id: "details", label: "Details" },
+  { id: "shipping", label: "Delivery" },
+  { id: "review", label: "Review" },
+] as const;
+const headingClass = "flex items-center gap-3 text-h4";
+const numberClass =
+  "flex size-8 shrink-0 items-center justify-center rounded-full border border-border-strong text-body-sm font-semibold tabular-nums";
+---
+
+<div data-checkout data-state="loading" data-places-orders={placesOrders ? "true" : "false"} class="flex flex-col gap-6">
+  <p data-checkout-notices role="status" class="text-body-sm empty:hidden"></p>
+
+  <div data-checkout-state="loading" aria-busy="true" class="grid gap-10 lg:grid-cols-12">
+    <div class="flex flex-col gap-6 lg:col-span-7">
+      <span class="flex items-center gap-3 text-body-sm text-fg-muted">
+        <Spinner size="sm" />
+        Loading checkout…
+      </span>
+      <Skeleton class="h-10 w-2/3" />
+      <Skeleton class="h-64 w-full" />
+    </div>
+    <Skeleton class="h-72 w-full lg:col-span-5" />
+  </div>
+
+  <div data-checkout-state="empty" hidden>
+    <EmptyState
+      title="Your bag is empty"
+      description="Add a pair to your bag before checking out — or design your own in 3D."
+      icon="bag"
+    >
+      <div class="flex flex-wrap justify-center gap-3">
+        <Button href="/explore">Explore sneakers</Button>
+        <Button href="/cart" variant="outline">View bag</Button>
+      </div>
+    </EmptyState>
+  </div>
+
+  <div data-checkout-state="error" hidden>
+    <ErrorState title="We can't load checkout right now" announce>
+      <p data-checkout-error-message class="w-full text-body-sm text-fg-muted"></p>
+      <Button variant="outline" data-checkout-retry>Try again</Button>
+      <Button variant="text" href="/cart">Back to bag</Button>
+    </ErrorState>
+  </div>
+
+  <div data-checkout-state="ready" hidden class="grid gap-10 lg:grid-cols-12 lg:gap-12">
+    <div class="flex min-w-0 flex-col gap-8 lg:col-span-7">
+      <nav aria-label="Checkout progress">
+        <ol class="flex flex-wrap items-center gap-x-3 gap-y-2 text-body-sm">
+          {
+            steps.map((step, index) => (
+              <li class="flex items-center gap-3">
+                {index > 0 && <Icon name="chevron-right" size={16} class="text-fg-muted" />}
+                <span
+                  data-step-indicator={step.id}
+                  class="inline-flex items-center gap-2 text-fg-muted aria-[current=step]:font-semibold aria-[current=step]:text-fg data-[done]:text-fg"
+                >
+                  <span data-slot="done" hidden class="text-success">
+                    <Icon name="check" size={16} />
+                  </span>
+                  <span>{index + 1}. {step.label}</span>
+                  <span data-slot="status" class="sr-only" />
+                </span>
+              </li>
+            ))
+          }
+        </ol>
+      </nav>
+
+      <!-- Step 1 -->
+      <section data-step="details" aria-labelledby="checkout-step-details-title" class="flex flex-col gap-5 border-b border-border pb-8">
+        <div class="flex items-center justify-between gap-4">
+          <h2 id="checkout-step-details-title" class={headingClass} tabindex="-1">
+            <span class={numberClass} aria-hidden="true">1</span>
+            Contact &amp; delivery address
+          </h2>
+          <Button variant="text" size="sm" data-details-edit hidden aria-label="Edit contact and delivery address">Edit</Button>
+        </div>
+        <div data-details-summary hidden class="grid gap-4 text-body-sm sm:grid-cols-2">
+          <div class="flex flex-col gap-1">
+            <p class="font-semibold">Contact</p>
+            <p data-slot="email" class="break-words text-fg-muted"></p>
+          </div>
+          <div class="flex flex-col gap-1">
+            <p class="font-semibold">Deliver to</p>
+            <address data-slot="address" class="flex flex-col not-italic text-fg-muted"></address>
+          </div>
+        </div>
+        <div data-details-editor>
+          <CheckoutDetailsForm prefill={prefill} />
+        </div>
+      </section>
+
+      <!-- Step 2 -->
+      <section data-step="shipping" aria-labelledby="checkout-step-shipping-title" class="flex flex-col gap-5 border-b border-border pb-8">
+        <h2 id="checkout-step-shipping-title" class={headingClass} tabindex="-1">
+          <span class={numberClass} aria-hidden="true">2</span>
+          Delivery
+        </h2>
+        <p data-shipping-locked class="text-body-sm text-fg-muted">Enter your delivery address to see delivery options.</p>
+        <div data-shipping-empty hidden class="flex flex-col items-start gap-3 rounded-md border border-border p-4 text-body-sm">
+          <p>We don't have delivery options for this address yet. Try a different address.</p>
+          <Button variant="outline" size="sm" data-details-edit>Change address</Button>
+        </div>
+        <fieldset data-shipping-options hidden class="flex min-w-0 flex-col gap-3">
+          <legend class="sr-only">Delivery option</legend>
+          <div data-shipping-list class="flex flex-col gap-3"></div>
+        </fieldset>
+        <p data-shipping-error role="alert" hidden class="flex items-start gap-1.5 text-caption font-medium text-danger"></p>
+      </section>
+
+      <!-- Step 3 -->
+      <section data-step="review" aria-labelledby="checkout-step-review-title" class="flex flex-col gap-6">
+        <h2 id="checkout-step-review-title" class={headingClass} tabindex="-1">
+          <span class={numberClass} aria-hidden="true">3</span>
+          Payment &amp; review
+        </h2>
+
+        <fieldset data-payment-options class="flex min-w-0 flex-col gap-3">
+          <legend class="mb-3 text-body font-semibold">Payment method</legend>
+          <p id="checkout-payment-hint" class={hintBase}>
+            {
+              placesOrders
+                ? "We never ask for card details on this site. Payment is handled by the store with the method you choose."
+                : "Shown for reference only. This demo never asks for card details, doesn't start a payment and doesn't send you to a payment provider."
+            }
+          </p>
+          <div data-payment-list class="flex flex-col gap-3"></div>
+          <p data-payment-empty hidden class="text-body-sm text-fg-muted">No payment methods are configured for this region.</p>
+        </fieldset>
+
+        <p data-review-locked class="text-body-sm text-fg-muted">Choose a delivery option to see the final summary.</p>
+
+        <div data-review hidden class="flex flex-col gap-4 rounded-lg border border-border p-5">
+          <h3 class="text-body font-semibold">Order details</h3>
+          <dl class="grid gap-4 text-body-sm sm:grid-cols-2">
+            <div class="flex flex-col gap-1">
+              <dt class="font-semibold">Contact</dt>
+              <dd data-slot="email" class="break-words text-fg-muted"></dd>
+            </div>
+            <div class="flex flex-col gap-1">
+              <dt class="font-semibold">Deliver to</dt>
+              <dd><address data-slot="address" class="flex flex-col not-italic text-fg-muted"></address></dd>
+            </div>
+            <div class="flex flex-col gap-1">
+              <dt class="font-semibold">Delivery</dt>
+              <dd class="text-fg-muted"><span data-slot="shipping-name"></span> · <span data-slot="shipping-price" class="tabular-nums"></span></dd>
+            </div>
+            <div class="flex flex-col gap-1">
+              <dt class="font-semibold">Total</dt>
+              <dd data-slot="total" class="font-semibold tabular-nums"></dd>
+            </div>
+          </dl>
+        </div>
+
+        {
+          placesOrders && (
+            <div data-place-order class="flex flex-col gap-3">
+              <Button data-place-order-submit size="lg" disabled class="w-full sm:w-auto">
+                Place order
+              </Button>
+              <p data-place-order-hint class={hintBase}>Complete the steps above to place your order.</p>
+              <p data-place-order-error role="alert" hidden class="flex items-start gap-1.5 text-caption font-medium text-danger" />
+            </div>
+          )
+        }
+
+        <!-- Mock mode — end of the demo: no order button and no success message. -->
+        {!placesOrders && (<div data-demo-end class="flex flex-col gap-3 rounded-lg border border-fg bg-surface-muted p-5">
+          <p class="flex items-center gap-2">
+            <Badge variant="inverse" size="sm">Demo</Badge>
+            <span class="text-body font-semibold">Checkout ends here</span>
+          </p>
+          <p class="text-body-sm">
+            This is a demo store. Your details are ready for the step before placing an order, but{" "}
+            <strong>no order will be placed and no payment will be taken.</strong>
+          </p>
+          <div class="flex flex-wrap gap-3">
+            <Button href="/cart" variant="outline" size="sm">Back to bag</Button>
+            <Button href="/explore" variant="text" size="sm">Continue shopping</Button>
+          </div>
+        </div>)}
+      </section>
+    </div>
+
+    <aside aria-labelledby="checkout-summary-title" class="lg:col-span-5">
+      <div class="flex flex-col gap-5 rounded-lg border border-border bg-surface p-6 lg:sticky lg:top-[calc(var(--spacing-header)+1.5rem)]">
+        <div class="flex items-center justify-between gap-4">
+          <h2 id="checkout-summary-title" class="text-h4">Order summary</h2>
+          <a href="/cart" class="text-body-sm font-semibold underline-offset-4 hover:underline">Edit bag</a>
+        </div>
+        <ul data-summary-lines aria-label="Items in your bag" class="flex flex-col gap-4"></ul>
+        <dl data-summary-totals class="flex flex-col gap-3 border-t border-border pt-4 text-body-sm">
+          <div class="flex justify-between gap-4">
+            <dt>Subtotal <span class="text-fg-muted">(<span data-slot="count"></span>)</span></dt>
+            <dd data-slot="subtotal" class="tabular-nums"></dd>
+          </div>
+          <div class="flex justify-between gap-4">
+            <dt>Delivery</dt>
+            <dd data-slot="shipping" class="tabular-nums"></dd>
+          </div>
+          <div class="flex justify-between gap-4 border-t border-border pt-3 text-body font-semibold">
+            <dt>Total</dt>
+            <dd data-slot="total" class="tabular-nums"></dd>
+          </div>
+        </dl>
+        <p class="flex items-start gap-2 text-caption text-fg-muted">
+          <Icon name="info" size={16} class="mt-px shrink-0" />
+          <span>{placesOrders ? "Prices include VAT. Totals are confirmed by the store when you place the order." : "Prices include VAT. Demo store — no order will be placed and no payment taken."}</span>
+        </p>
+      </div>
+    </aside>
+  </div>
+
+  <p data-checkout-live class="sr-only" aria-live="polite"></p>
+
+  <template data-shipping-option-template>
+    <label
+      class:list={[
+        "flex cursor-pointer items-start gap-3 rounded-md border border-border-strong bg-surface p-4",
+        "transition-colors duration-200 hover:border-fg",
+        "has-checked:border-fg has-checked:bg-surface-muted has-checked:ring-1 has-checked:ring-fg has-checked:ring-inset",
+        "has-disabled:cursor-not-allowed has-disabled:border-border has-disabled:opacity-60 has-disabled:hover:border-border",
+      ]}
+    >
+      <input type="radio" name="shipping-option" class="mt-0.5 size-5 shrink-0 cursor-pointer accent-fg disabled:cursor-not-allowed" />
+      <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span data-slot="name" class="text-body-sm font-semibold text-fg"></span>
+        <span data-slot="description" class={hintBase}></span>
+      </span>
+      <span data-slot="price" class="text-body-sm font-semibold tabular-nums"></span>
+    </label>
+  </template>
+
+  <template data-payment-method-template>
+    <label
+      class:list={[
+        "flex cursor-pointer items-start gap-3 rounded-md border border-border-strong bg-surface p-4",
+        "transition-colors duration-200 hover:border-fg",
+        "has-checked:border-fg has-checked:bg-surface-muted has-checked:ring-1 has-checked:ring-fg has-checked:ring-inset",
+      ]}
+    >
+      <input type="radio" name="payment-method" class="mt-0.5 size-5 shrink-0 cursor-pointer accent-fg" />
+      <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span data-slot="label" class="text-body-sm font-semibold text-fg"></span>
+        <span data-slot="description" class={hintBase}></span>
+      </span>
+      {!placesOrders && <Badge variant="outline" size="sm">Not in demo</Badge>}
+    </label>
+  </template>
+
+  <CartLineTemplate variant="compact" />
+</div>
+
+<noscript>
+  <p class="mt-6 text-body-sm text-fg-muted">Checkout needs JavaScript enabled in your browser.</p>
+</noscript>
+
+<script>
+  import { initCheckoutPage } from "./checkout-page";
+
+  initCheckoutPage();
+</script>

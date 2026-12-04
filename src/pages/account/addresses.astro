@@ -1,0 +1,175 @@
+---
+/**
+ * Address book (stage 17): list, add, edit (`?edit=new|<id>`),
+ * delete and default address. POST forms with an `intent` field, the
+ * Post/Redirect/Get pattern. Countries come from the store's regions (the address must work in Checkout).
+ */
+import AddressCard from "@/components/account/AddressCard.astro";
+import AddressForm, { type AddressFormValues } from "@/components/account/AddressForm.astro";
+import FormAlert from "@/components/account/FormAlert.astro";
+import Button from "@/components/ui/Button.astro";
+import EmptyState from "@/components/ui/EmptyState.astro";
+import ErrorState from "@/components/ui/ErrorState.astro";
+import { loadAccount, requireCustomer } from "@/lib/account/guard";
+import { addressToFormValues } from "@/lib/store/checkout/details";
+import { formText, readAddressForm, validateAddressForm, type AddressFormField, type FieldErrors } from "@/lib/store/customer/validation";
+import { deleteAddress, listAddressCountries, listAddresses, saveAddress } from "@/lib/store/services/customer";
+import type { CustomerAddress } from "@/lib/store/types";
+import AccountLayout from "@/layouts/AccountLayout.astro";
+
+export const prerender = false;
+
+const gate = requireCustomer(Astro);
+if (!gate.ok) return gate.response;
+
+const result = await loadAccount(Astro, "addresses", async () => {
+  const [addresses, countries] = await Promise.all([listAddresses(gate.token), listAddressCountries()]);
+  return { addresses, countries };
+});
+if (result.status === "redirect") return result.response;
+if (result.status === "error") Astro.response.status = 502;
+
+const EMPTY_FORM: AddressFormValues = {
+  name: "",
+  firstName: "",
+  lastName: "",
+  address1: "",
+  address2: "",
+  postalCode: "",
+  city: "",
+  countryCode: "",
+  phone: "",
+  isDefaultShipping: false,
+};
+
+function formValues(address: CustomerAddress): AddressFormValues {
+  return { ...addressToFormValues(address), name: address.name ?? "", isDefaultShipping: address.isDefaultShipping };
+}
+
+let editing: { addressId: string | null; values: AddressFormValues; errors: FieldErrors<AddressFormField> } | null = null;
+let actionError: string | null = null;
+
+if (result.status === "ok") {
+  const { addresses, countries } = result.data;
+  const find = (id: string) => addresses.find((address) => address.id === id) ?? null;
+
+  if (Astro.request.method === "POST") {
+    const form = await Astro.request.formData();
+    const intent = formText(form, "intent");
+    const addressId = formText(form, "addressId") || null;
+    const target = addressId ? find(addressId) : null;
+
+    if (addressId && !target) {
+      Astro.response.status = 404;
+      actionError = "This address no longer exists.";
+    } else if (intent === "save") {
+      const validation = validateAddressForm(form, countries.map((country) => country.code));
+      if (!validation.ok) {
+        Astro.response.status = 400;
+        editing = { addressId, values: readAddressForm(form), errors: validation.errors };
+      } else {
+        const saved = await loadAccount(Astro, "address save", () => saveAddress(gate.token, addressId, validation.value));
+        if (saved.status === "redirect") return saved.response;
+        if (saved.status === "ok") return Astro.redirect(`/account/addresses?done=${addressId ? "saved" : "added"}`, 303);
+        Astro.response.status = 502;
+        actionError = saved.error.message;
+        editing = { addressId, values: readAddressForm(form), errors: {} };
+      }
+    } else if (intent === "delete" && target) {
+      const deleted = await loadAccount(Astro, "address delete", () => deleteAddress(gate.token, target.id));
+      if (deleted.status === "redirect") return deleted.response;
+      if (deleted.status === "ok") return Astro.redirect("/account/addresses?done=deleted", 303);
+      Astro.response.status = 502;
+      actionError = deleted.error.message;
+    } else if (intent === "default" && target) {
+      const updated = await loadAccount(Astro, "address default", () =>
+        saveAddress(gate.token, target.id, { ...target, isDefaultShipping: true }),
+      );
+      if (updated.status === "redirect") return updated.response;
+      if (updated.status === "ok") return Astro.redirect("/account/addresses?done=default", 303);
+      Astro.response.status = 502;
+      actionError = updated.error.message;
+    } else {
+      Astro.response.status = 400;
+      actionError = "Something went wrong. Please try again.";
+    }
+  } else {
+    const edit = Astro.url.searchParams.get("edit");
+    const target = edit && edit !== "new" ? find(edit) : null;
+    if (edit === "new") editing = { addressId: null, values: EMPTY_FORM, errors: {} };
+    else if (target) editing = { addressId: target.id, values: formValues(target), errors: {} };
+  }
+}
+
+const DONE_MESSAGES: Record<string, string> = {
+  added: "Address added.",
+  saved: "Address saved.",
+  deleted: "Address removed.",
+  default: "Default delivery address updated.",
+};
+const done = Astro.request.method === "GET" ? (DONE_MESSAGES[Astro.url.searchParams.get("done") ?? ""] ?? null) : null;
+---
+
+<AccountLayout title="Addresses" trail={[{ label: "Addresses" }]}>
+  {
+    result.status === "error" ? (
+      <ErrorState title="We couldn't load your addresses" description={result.error.message} />
+    ) : (
+      <div class="flex flex-col gap-6">
+        {done && <FormAlert tone="success">{done}</FormAlert>}
+        {actionError && <FormAlert tone="error">{actionError}</FormAlert>}
+
+        {editing ? (
+          <section aria-labelledby="address-form-title" class="flex max-w-xl flex-col gap-5">
+            <h2 id="address-form-title" class="text-h4">{editing.addressId ? "Edit address" : "Add an address"}</h2>
+            <AddressForm
+              addressId={editing.addressId}
+              values={editing.values}
+              errors={editing.errors}
+              countries={result.data.countries}
+              cancelHref="/account/addresses"
+            />
+          </section>
+        ) : (
+          <>
+            <div>
+              <Button href="/account/addresses?edit=new" variant="outline" size="sm">Add an address</Button>
+            </div>
+            {result.data.addresses.length === 0 ? (
+              <EmptyState title="No saved addresses" description="Saved addresses fill in your delivery details at checkout." icon="box" />
+            ) : (
+              <ul class="grid gap-4 sm:grid-cols-2">
+                {result.data.addresses.map((address) => (
+                  <li class="flex flex-col justify-between gap-4 rounded-lg border border-border bg-surface p-5">
+                    <AddressCard address={address} countries={result.data.countries} title={address.name} isDefault={address.isDefaultShipping} />
+                    <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+                      <Button href={`/account/addresses?edit=${encodeURIComponent(address.id)}`} variant="text" size="sm">
+                        Edit
+                      </Button>
+                      {!address.isDefaultShipping && (
+                        <form method="post">
+                          <input type="hidden" name="intent" value="default" />
+                          <input type="hidden" name="addressId" value={address.id} />
+                          <Button type="submit" variant="text" size="sm">
+                            Make default
+                          </Button>
+                        </form>
+                      )}
+                      <form method="post">
+                        <input type="hidden" name="intent" value="delete" />
+                        <input type="hidden" name="addressId" value={address.id} />
+                        <Button type="submit" variant="text" size="sm" aria-label={`Remove address ${address.name ?? address.address1}`}>
+                          Remove
+                        </Button>
+                      </form>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        )}
+      </div>
+    )
+  }
+</AccountLayout>

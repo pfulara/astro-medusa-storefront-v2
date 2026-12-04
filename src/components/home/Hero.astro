@@ -1,0 +1,78 @@
+---
+import { getImage } from "astro:assets";
+import Button from "@/components/ui/Button.astro";
+import Container from "@/components/ui/Container.astro";
+import Icon from "@/components/ui/Icon.astro";
+import type { HomepageHero } from "@/lib/store/types";
+
+/**
+ * Hero with art direction: a separate mobile image (`mobileImageUrl`) via <picture>.
+ * The image is decorative (alt=""), the heading carries the content. Loaded with priority (LCP).
+ */
+interface Props {
+  hero: HomepageHero;
+}
+
+const { hero } = Astro.props;
+
+const desktop = await getImage({ src: hero.imageUrl, inferSize: true, widths: [768, 1100, 1400], format: "webp" });
+const mobile = hero.mobileImageUrl
+  ? await getImage({ src: hero.mobileImageUrl, inferSize: true, widths: [480, 720, 900], format: "webp" })
+  : null;
+---
+
+<section aria-labelledby="hero-title" class="relative isolate overflow-hidden bg-inverse text-on-inverse">
+  <picture>
+    {mobile && <source media="(max-width: 47.99rem)" srcset={mobile.srcSet.attribute} sizes="100vw" type="image/webp" />}
+    <img
+      src={desktop.src}
+      srcset={desktop.srcSet.attribute}
+      sizes="100vw"
+      alt=""
+      width={desktop.attributes.width}
+      height={desktop.attributes.height}
+      loading="eager"
+      fetchpriority="high"
+      decoding="async"
+      class="media-settle absolute inset-0 -z-20 size-full object-cover"
+    />
+  </picture>
+  <!-- The gradient guarantees text contrast regardless of the image. -->
+  <div
+    aria-hidden="true"
+    class="absolute inset-0 -z-10 bg-linear-to-t from-inverse via-inverse/55 to-inverse/5 md:bg-linear-to-r md:from-inverse/90 md:via-inverse/45 md:to-transparent"
+  >
+  </div>
+
+  <Container class="flex min-h-hero flex-col justify-end gap-8 pt-24 pb-12 md:justify-center md:pb-section">
+    <div class="flex max-w-3xl flex-col items-start gap-6">
+      {
+        hero.eyebrow && (
+          <p class="flex items-center gap-3 text-caption font-semibold tracking-eyebrow uppercase">
+            <span class="h-px w-8 bg-accent" aria-hidden="true" />
+            {hero.eyebrow}
+          </p>
+        )
+      }
+      <h1 id="hero-title" class="text-display uppercase">{hero.title}</h1>
+      {hero.description && <p class="max-w-xl text-lead text-on-inverse-muted">{hero.description}</p>}
+      {
+        (hero.primaryCta || hero.secondaryCta) && (
+          <div class="mt-2 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+            {hero.primaryCta && (
+              <Button href={hero.primaryCta.href} size="lg" class="group">
+                {hero.primaryCta.label}
+                <Icon name="arrow-right" size={18} class="transition-transform group-hover:translate-x-1" />
+              </Button>
+            )}
+            {hero.secondaryCta && (
+              <Button href={hero.secondaryCta.href} variant="outline-inverse" size="lg">
+                {hero.secondaryCta.label}
+              </Button>
+            )}
+          </div>
+        )
+      }
+    </div>
+  </Container>
+</section>

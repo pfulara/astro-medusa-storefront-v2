@@ -1,0 +1,37 @@
+---
+import { siteLocale } from "@/config/site";
+import { formatMoney } from "@/lib/store/money";
+import type { CustomerOrder } from "@/lib/store/types";
+
+/** Order totals from Medusa (items, shipping, discount, total, tax) — account and order confirmation. */
+interface Props {
+  order: CustomerOrder;
+}
+
+const { order } = Astro.props;
+const money = (value: Parameters<typeof formatMoney>[0]) => formatMoney(value, siteLocale);
+---
+
+<dl class="flex flex-col gap-2 text-body-sm">
+  <div class="flex justify-between gap-4">
+    <dt class="text-fg-muted">Items</dt>
+    <dd class="tabular-nums">{money(order.subtotal)}</dd>
+  </div>
+  <div class="flex justify-between gap-4">
+    <dt class="text-fg-muted">Delivery</dt>
+    <dd class="tabular-nums">{order.shippingTotal.amount === 0 ? "Free" : money(order.shippingTotal)}</dd>
+  </div>
+  {
+    order.discountTotal.amount > 0 && (
+      <div class="flex justify-between gap-4">
+        <dt class="text-fg-muted">Discount</dt>
+        <dd class="tabular-nums">−{money(order.discountTotal)}</dd>
+      </div>
+    )
+  }
+  <div class="flex justify-between gap-4 border-t border-border pt-2 text-body font-semibold">
+    <dt>Total</dt>
+    <dd class="tabular-nums">{money(order.total)}</dd>
+  </div>
+  {order.taxTotal.amount > 0 && <p class="text-caption text-fg-muted">Includes {money(order.taxTotal)} tax</p>}
+</dl>

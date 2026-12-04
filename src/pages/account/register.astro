@@ -1,0 +1,114 @@
+---
+/**
+ * Customer registration (stage 17) — only in a mode with accounts (Medusa). Medusa:
+ * emailpass identity → customer → login; on success the customer is logged in
+ * and the current cart is assigned to the account. The password never returns to the form.
+ */
+import FormAlert from "@/components/account/FormAlert.astro";
+import PageHeader from "@/components/layout/PageHeader.astro";
+import Button from "@/components/ui/Button.astro";
+import Input from "@/components/ui/Input.astro";
+import Section from "@/components/ui/Section.astro";
+import { markPrivate } from "@/lib/account/guard";
+import { readSessionToken, safeNextPath, writeSession } from "@/lib/account/session";
+import { CART_COOKIE } from "@/lib/cart/server";
+import { PASSWORD_MIN_LENGTH, formText, validateRegistration, type FieldErrors, type RegisterField } from "@/lib/store/customer/validation";
+import { getStoreErrorMessage, httpStatusForStoreError, toStoreError } from "@/lib/store/errors";
+import { attachCartToCustomer, customerAccountsAvailable, signUp } from "@/lib/store/services/customer";
+import BaseLayout from "@/layouts/BaseLayout.astro";
+
+export const prerender = false;
+
+markPrivate(Astro);
+if (!customerAccountsAvailable()) return Astro.redirect("/account/login", 303);
+
+let next = safeNextPath(Astro.url.searchParams.get("next"));
+if (Astro.request.method === "GET" && readSessionToken(Astro.cookies)) return Astro.redirect(next, 303);
+
+const values = { email: "", firstName: "", lastName: "" };
+let errors: FieldErrors<RegisterField> = {};
+let alert: string | null = null;
+let accountExists = false;
+
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  next = safeNextPath(formText(form, "next"));
+  values.email = formText(form, "email").trim();
+  values.firstName = formText(form, "firstName").trim();
+  values.lastName = formText(form, "lastName").trim();
+  const result = validateRegistration(form);
+  if (!result.ok) {
+    Astro.response.status = 400;
+    errors = result.errors;
+  } else {
+    try {
+      const session = await signUp(result.value);
+      writeSession(Astro.cookies, session, Astro.url.protocol === "https:");
+      const cartId = Astro.cookies.get(CART_COOKIE)?.value;
+      if (cartId) await attachCartToCustomer(session.token, cartId);
+      return Astro.redirect(next === "/account" ? "/account?welcome=1" : next, 303);
+    } catch (error) {
+      const storeError = toStoreError(error);
+      Astro.response.status = httpStatusForStoreError(storeError.code);
+      accountExists = storeError.code === "account_exists";
+      alert = getStoreErrorMessage(storeError.code);
+      if (!accountExists) console.error(`[account] registration failed (${storeError.code}): ${storeError.message}`);
+    }
+  }
+}
+const loginHref = next === "/account" ? "/account/login" : `/account/login?next=${encodeURIComponent(next)}`;
+---
+
+<BaseLayout title="Create an account" description="Create an account to see your orders, returns and saved addresses." noindex>
+  <PageHeader title="Create an account" breadcrumb={[{ label: "Home", href: "/" }, { label: "Create an account" }]} />
+  <Section spacing="compact" container="prose">
+    <div class="mx-auto flex max-w-md flex-col gap-6">
+      {
+        alert && (
+          <FormAlert tone="error">
+            {alert}
+            {accountExists && (
+              <>
+                {" "}
+                <a href={loginHref} class="font-semibold text-danger">Sign in</a>
+              </>
+            )}
+          </FormAlert>
+        )
+      }
+
+      <form method="post" novalidate class="flex flex-col gap-5" aria-label="Create an account">
+        <input type="hidden" name="next" value={next} />
+        <div class="grid gap-5 sm:grid-cols-2">
+          <Input id="register-first-name" name="firstName" label="First name" autocomplete="given-name" required maxlength={80} value={values.firstName} error={errors.firstName} />
+          <Input id="register-last-name" name="lastName" label="Last name" autocomplete="family-name" required maxlength={80} value={values.lastName} error={errors.lastName} />
+        </div>
+        <Input id="register-email" name="email" type="email" label="Email" autocomplete="email" required maxlength={254} value={values.email} error={errors.email} />
+        <Input
+          id="register-password"
+          name="password"
+          type="password"
+          label="Password"
+          autocomplete="new-password"
+          required
+          maxlength={128}
+          hint={`At least ${PASSWORD_MIN_LENGTH} characters.`}
+          error={errors.password}
+        />
+        <Input
+          id="register-password-confirm"
+          name="passwordConfirm"
+          type="password"
+          label="Confirm password"
+          autocomplete="new-password"
+          required
+          maxlength={128}
+          error={errors.passwordConfirm}
+        />
+        <Button type="submit" size="lg" fullWidth>Create account</Button>
+      </form>
+
+      <p class="text-body-sm text-fg-muted">Already have an account? <a href={loginHref}>Sign in</a></p>
+    </div>
+  </Section>
+</BaseLayout>

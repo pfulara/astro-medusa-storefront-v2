@@ -1,0 +1,17 @@
+---
+import { labelBase } from "./styles";
+
+interface Props {
+  for: string;
+  required?: boolean | undefined;
+  /** Label for screen readers only (e.g. a search field with an icon). */
+  hidden?: boolean | undefined;
+}
+
+const { for: htmlFor, required = false, hidden = false } = Astro.props;
+---
+
+<label for={htmlFor} class:list={[labelBase, hidden && "sr-only"]}>
+  <slot />
+  {required && <span class="text-danger" aria-hidden="true"> *</span>}
+</label>

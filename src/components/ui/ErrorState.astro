@@ -1,0 +1,39 @@
+---
+import Icon from "./Icon.astro";
+
+/**
+ * Error state (e.g. unavailable backend in `medusa` mode). Shows a clear
+ * message instead of a silent fallback. `details` is for short technical
+ * information — never put tokens or customer data in it.
+ */
+interface Props {
+  title: string;
+  description?: string;
+  details?: string;
+  headingLevel?: 2 | 3 | 4;
+  /** Announces the error to screen readers immediately (role="alert") — for errors that appear dynamically. */
+  announce?: boolean;
+  class?: string;
+}
+
+const { title, description, details, headingLevel = 2, announce = false, class: className } = Astro.props;
+const Heading = `h${headingLevel}` as const;
+---
+
+<div
+  role={announce ? "alert" : undefined}
+  class:list={[
+    "flex flex-col items-start gap-4 rounded-lg border border-danger bg-surface p-6 sm:flex-row sm:gap-5",
+    className,
+  ]}
+>
+  <span class="flex size-11 shrink-0 items-center justify-center rounded-full border border-danger text-danger">
+    <Icon name="alert" size={22} />
+  </span>
+  <div class="flex min-w-0 flex-col gap-2">
+    <Heading class="text-h4">{title}</Heading>
+    {description && <p class="text-body-sm text-fg-muted">{description}</p>}
+    {details && <p class="font-mono text-caption break-words text-fg-muted">{details}</p>}
+    {Astro.slots.has("default") && <div class="mt-2 flex flex-wrap gap-3"><slot /></div>}
+  </div>
+</div>

@@ -1,0 +1,32 @@
+---
+import FieldMessages from "./FieldMessages.astro";
+import { describedBy } from "./styles";
+
+/** A group of controls (e.g. radios, checkboxes) with a legend, hint and error for the whole group. */
+interface Props {
+  id: string;
+  legend: string;
+  hint?: string;
+  error?: string;
+  required?: boolean;
+  hideLegend?: boolean;
+  class?: string;
+}
+
+const { id, legend, hint, error, required = false, hideLegend = false, class: className } = Astro.props;
+---
+
+<fieldset
+  id={id}
+  aria-describedby={describedBy(id, hint, error)}
+  aria-invalid={error ? "true" : undefined}
+  class:list={["flex min-w-0 flex-col gap-3", className]}
+>
+  <!-- <legend> is not a flex element — spacing comes from margin, not `gap`. -->
+  <legend class:list={["mb-3 text-body-sm font-semibold text-fg", hideLegend && "sr-only"]}>
+    {legend}
+    {required && <span class="text-danger" aria-hidden="true"> *</span>}
+  </legend>
+  <slot />
+  <FieldMessages id={id} hint={hint} error={error} />
+</fieldset>

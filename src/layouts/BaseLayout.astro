@@ -1,0 +1,122 @@
+---
+import "@/styles/global.css";
+import { Font } from "astro:assets";
+import CartDrawer from "@/components/cart/CartDrawer.astro";
+import AccountIcon from "@/components/account/AccountIcon.astro";
+import CartIcon from "@/components/cart/CartIcon.astro";
+import Footer from "@/components/layout/Footer.astro";
+import Header from "@/components/layout/Header.astro";
+import { mainNavigation, siteDescription, siteLocale, siteName, siteOgLocale, siteThemeColor } from "@/config/site";
+import { serializeJsonLd, type JsonLd, type MetaProperty } from "@/lib/seo/core";
+import type { SocialImage } from "@/lib/seo/social-image";
+
+interface Props {
+  /** Page title; with the brand suffix (`… — FORME`) unless `brandTitle={false}`. */
+  title: string;
+  /** `false` — `title` is the full document title (e.g. home page). */
+  brandTitle?: boolean;
+  description?: string;
+  /**
+   * Index exclusion: `true` → `noindex, nofollow` (internal pages, cart,
+   * checkout, errors); `"follow"` → `noindex, follow` (catalog filter variants,
+   * whose product links should be followed).
+   */
+  noindex?: boolean | "follow";
+  /** Document language; defaults to the storefront language. */
+  lang?: string;
+  /** Absolute canonical URL of the page (without UI state parameters). */
+  canonical?: string | null;
+  /** Open Graph / Twitter image (absolute URL). */
+  ogImage?: SocialImage | null;
+  ogType?: "website" | "product";
+  /** Additional Open Graph `property` meta tags (e.g. `product:price:amount`). */
+  ogMeta?: readonly MetaProperty[];
+  /** Absolute URLs of the neighboring pagination pages. */
+  prev?: string | null;
+  next?: string | null;
+  /** schema.org structured data blocks. */
+  jsonLd?: readonly JsonLd[];
+}
+
+const {
+  title,
+  brandTitle = true,
+  description = siteDescription,
+  noindex = false,
+  lang = siteLocale,
+  canonical,
+  ogImage,
+  ogType = "website",
+  ogMeta = [],
+  prev,
+  next,
+  jsonLd = [],
+} = Astro.props;
+const fullTitle = !brandTitle || title === siteName ? title : `${title} — ${siteName}`;
+const robots =
+  noindex === "follow" ? "noindex, follow" : noindex ? "noindex, nofollow" : "index, follow, max-image-preview:large";
+// Pages excluded from the index do not point to a canonical version (no conflicting signals).
+const canonicalUrl = noindex ? null : (canonical ?? null);
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <meta name="robots" content={robots} />
+    {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
+    {!noindex && prev && <link rel="prev" href={prev} />}
+    {!noindex && next && <link rel="next" href={next} />}
+    <meta property="og:site_name" content={siteName} />
+    <meta property="og:locale" content={siteOgLocale} />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    {canonicalUrl && <meta property="og:url" content={canonicalUrl} />}
+    {
+      ogImage && (
+        <>
+          <meta property="og:image" content={ogImage.url} />
+          {ogImage.url.startsWith("https:") && <meta property="og:image:secure_url" content={ogImage.url} />}
+          <meta property="og:image:type" content="image/jpeg" />
+          {ogImage.width && <meta property="og:image:width" content={String(ogImage.width)} />}
+          {ogImage.height && <meta property="og:image:height" content={String(ogImage.height)} />}
+          {ogImage.alt && <meta property="og:image:alt" content={ogImage.alt} />}
+        </>
+      )
+    }
+    {ogMeta.map((meta) => <meta property={meta.property} content={meta.content} />)}
+    <meta name="twitter:card" content={ogImage ? "summary_large_image" : "summary"} />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+    {ogImage && <meta name="twitter:image" content={ogImage.url} />}
+    {ogImage?.alt && <meta name="twitter:image:alt" content={ogImage.alt} />}
+    <meta name="theme-color" content={siteThemeColor} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="generator" content={Astro.generator} />
+    <Font cssVariable="--font-archivo" preload />
+    {jsonLd.map((data) => <script is:inline type="application/ld+json" set:html={serializeJsonLd(data)} />)}
+  </head>
+  <body>
+    <a
+      href="#content"
+      class="sr-only rounded-full bg-fg text-body-sm font-semibold text-bg focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-(--z-skip-link) focus:px-5 focus:py-3"
+    >
+      Skip to content
+    </a>
+    <!-- Announcement bar (e.g. sitewide promotion) — above the header, outside the sticky zone. -->
+    <slot name="announcement" />
+    <Header navItems={mainNavigation} currentPath={Astro.url.pathname}>
+      <AccountIcon slot="actions" />
+      <CartIcon slot="actions" />
+    </Header>
+    <main id="content" tabindex="-1" class="flex-1 focus:outline-none">
+      <slot />
+    </main>
+    <Footer />
+    <CartDrawer />
+  </body>
+</html>

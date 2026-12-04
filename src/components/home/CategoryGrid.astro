@@ -1,0 +1,87 @@
+---
+import Icon from "@/components/ui/Icon.astro";
+import ResponsiveImage from "@/components/ui/ResponsiveImage.astro";
+import Section from "@/components/ui/Section.astro";
+import { getCategoryHref } from "@/lib/store/product";
+import type { CategoryTile } from "@/lib/store/services/homepage";
+import type { LoadResult } from "@/lib/store/services/result";
+import SectionError from "./SectionError.astro";
+import SectionHeading from "./SectionHeading.astro";
+
+/** Entry to the catalog via categories. No categories with products → the section is not rendered. */
+interface Props {
+  result: LoadResult<CategoryTile[]>;
+}
+
+const { result } = Astro.props;
+const headingId = "categories-title";
+const hasTiles = result.status === "ok" && result.data.length > 0;
+// All categories in one row on desktop (up to five); with more — a 4-column grid.
+const tileCount = result.status === "ok" ? result.data.length : 0;
+const columnsByCount: Partial<Record<number, string>> = { 3: "lg:grid-cols-3", 5: "lg:grid-cols-5" };
+const lgColumns = columnsByCount[tileCount] ?? "lg:grid-cols-4";
+// Five tiles in a row are narrower — smaller typography and no arrow, so the names fit.
+const dense = tileCount === 5;
+---
+
+{
+  (result.status === "error" || hasTiles) && (
+    <Section labelledby={headingId} spacing="compact" class="pt-section">
+      <div class="flex flex-col gap-10">
+        <SectionHeading id={headingId} eyebrow="Find your fit" title="Shop by category" />
+        {result.status === "error" ? (
+          <SectionError title="We couldn't load categories" error={result.error} />
+        ) : (
+          <ul class:list={["grid grid-cols-2 gap-4 md:gap-6", lgColumns]}>
+            {result.data.map((tile, index) => {
+              // The last tile without a pair on mobile (2 columns) takes the full width in a landscape ratio.
+              const spansRow = index === result.data.length - 1 && result.data.length % 2 === 1;
+              return (
+              <li class:list={["reveal", spansRow && "col-span-2 lg:col-span-1"]}>
+                <a
+                  href={getCategoryHref(tile.category)}
+                  class:list={[
+                    "group relative isolate flex flex-col justify-end overflow-hidden rounded-lg bg-inverse p-4 text-on-inverse no-underline sm:p-6",
+                    spansRow ? "aspect-16/9 lg:aspect-3/4" : "aspect-3/4",
+                  ]}
+                >
+                  {tile.image && (
+                    <ResponsiveImage
+                      src={tile.image.url}
+                      width={tile.image.width}
+                      height={tile.image.height}
+                      alt=""
+                      widths={[320, 480, 720]}
+                      sizes="(min-width: 64rem) 25vw, 50vw"
+                      class="absolute inset-0 -z-20 size-full object-cover transition-transform duration-700 ease-out-quint group-hover:scale-105"
+                    />
+                  )}
+                  <span
+                    aria-hidden="true"
+                    class="absolute inset-0 -z-10 bg-linear-to-t from-inverse/90 via-inverse/25 to-transparent"
+                  />
+                  <span class="flex items-end justify-between gap-3">
+                    <span class="flex flex-col gap-1">
+                      <span class:list={["uppercase", dense ? "text-h4 lg:text-body lg:font-bold xl:text-h4" : "text-h4 sm:text-h3"]}>{tile.category.name}</span>
+                      <span class="text-body-sm text-on-inverse-muted">
+                        {tile.productCount} {tile.productCount === 1 ? "style" : "styles"}
+                      </span>
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      class:list={["hidden size-10 shrink-0 items-center justify-center rounded-full border border-on-inverse/50 sm:flex transition-colors duration-300 group-hover:border-on-inverse group-hover:bg-on-inverse group-hover:text-fg", dense && "lg:hidden"]}
+                    >
+                      <Icon name="arrow-right" size={18} />
+                    </span>
+                  </span>
+                  {tile.category.description && <span class="sr-only">. {tile.category.description}</span>}
+                </a>
+              </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+    </Section>
+  )
+}

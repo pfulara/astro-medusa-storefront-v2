@@ -1,0 +1,49 @@
+---
+import Icon from "@/components/ui/Icon.astro";
+import { controlBase } from "@/components/ui/styles";
+import type { CatalogUrlState } from "@/lib/catalog/url-state";
+import type { CatalogSort } from "@/lib/store/types";
+import CarryFields from "./CarryFields.astro";
+
+interface Props {
+  basePath: string;
+  state: CatalogUrlState;
+}
+
+const { basePath, state } = Astro.props;
+
+const options: readonly { value: CatalogSort; label: string }[] = [
+  { value: "recommended", label: "Recommended" },
+  { value: "price-asc", label: "Price: low to high" },
+  { value: "price-desc", label: "Price: high to low" },
+  { value: "name-asc", label: "Name: A–Z" },
+];
+---
+
+<form method="get" action={basePath} data-catalog-form="sort" class="flex items-center gap-2">
+  <CarryFields state={state} owns={["sort"]} />
+  <!-- On narrow screens the label is for screen readers only — the select needs the space. -->
+  <label for="catalog-sort" class="sr-only shrink-0 text-body-sm text-fg-muted sm:not-sr-only">Sort by</label>
+  <div class="relative">
+    <select
+      id="catalog-sort"
+      name="sort"
+      class:list={[controlBase, "h-11 cursor-pointer appearance-none pr-10 text-body-sm font-semibold"]}
+      data-sync
+    >
+      {options.map((option) => <option value={option.value} selected={option.value === state.sort}>{option.label}</option>)}
+    </select>
+    <Icon
+      name="chevron-down"
+      size={18}
+      class="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-fg-muted"
+    />
+  </div>
+  <button
+    type="submit"
+    class="h-11 rounded-full border border-fg px-4 text-body-sm font-semibold"
+    data-catalog-nojs
+  >
+    Apply
+  </button>
+</form>

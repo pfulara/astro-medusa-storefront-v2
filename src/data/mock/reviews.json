@@ -1,0 +1,32 @@
+{
+  "reviews": [
+    {
+      "id": "review_001",
+      "product_id": "prod_urban_runner",
+      "author": "Alex M.",
+      "rating": 5,
+      "title": "Comfortable from day one",
+      "content": "Clean look and very comfortable for everyday wear.",
+      "created_at": "2026-11-18T12:00:00.000Z"
+    },
+    {
+      "id": "review_002",
+      "product_id": "prod_cloud_pace",
+      "author": "Jamie R.",
+      "rating": 4,
+      "title": "Light and supportive",
+      "content": "Really lightweight with a nice cushioned feel.",
+      "created_at": "2026-11-15T12:00:00.000Z"
+    },
+    {
+      "id": "review_003",
+      "product_id": "prod_court_classic",
+      "author": "Taylor K.",
+      "rating": 5,
+      "title": "An easy everyday pair",
+      "content": "Simple, versatile and easy to style.",
+      "created_at": "2026-11-10T12:00:00.000Z"
+    }
+  ],
+  "count": 3
+}

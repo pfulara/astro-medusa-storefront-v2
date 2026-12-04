@@ -1,0 +1,51 @@
+---
+import Container from "./Container.astro";
+
+interface Props {
+  as?: "section" | "div" | "article" | "aside";
+  /** Vertical rhythm of the section (--spacing-section* tokens). */
+  spacing?: "default" | "compact" | "none";
+  tone?: "default" | "surface" | "muted" | "inverse";
+  /** Width of the inner container; `false` disables the container. */
+  container?: "prose" | "content" | "wide" | "full" | false;
+  id?: string;
+  /** Section heading id — required for <section> so the region has an accessible name. */
+  labelledby?: string;
+  class?: string;
+}
+
+const {
+  as: Tag = "section",
+  spacing = "default",
+  tone = "default",
+  container = "content",
+  id,
+  labelledby,
+  class: className,
+} = Astro.props;
+
+const spacings = {
+  default: "py-section",
+  compact: "py-section-compact",
+  none: "",
+} as const;
+
+const tones = {
+  default: "",
+  surface: "bg-surface",
+  muted: "bg-surface-muted",
+  inverse: "bg-inverse text-on-inverse",
+} as const;
+---
+
+<Tag id={id} aria-labelledby={labelledby} class:list={[spacings[spacing], tones[tone], className]}>
+  {
+    container === false ? (
+      <slot />
+    ) : (
+      <Container size={container}>
+        <slot />
+      </Container>
+    )
+  }
+</Tag>

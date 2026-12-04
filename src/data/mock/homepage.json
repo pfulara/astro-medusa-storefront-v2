@@ -1,0 +1,57 @@
+{
+  "hero": {
+    "eyebrow": "FORME — MOVE YOUR WAY",
+    "title": "Made for every version of you.",
+    "description": "Considered sneakers for everyday movement. Find your fit, explore the collection and make it your own.",
+    "image": "https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=1400&q=85",
+    "mobile_image": "https://images.unsplash.com/photo-1608231387042-66d1773070a5?auto=format&fit=crop&w=900&q=85",
+    "primary_cta": {
+      "label": "Shop new arrivals",
+      "href": "/collections/new-arrivals"
+    },
+    "secondary_cta": {
+      "label": "Explore the range",
+      "href": "/explore"
+    }
+  },
+  "announcement_promotion_id": "promo_welcome",
+  "sections": [
+    {
+      "id": "section_new_arrivals",
+      "type": "product_collection",
+      "eyebrow": "JUST LANDED",
+      "title": "New arrivals",
+      "description": "Meet the latest additions to the FORME lineup.",
+      "collection_id": "pcol_new_arrivals",
+      "limit": 4,
+      "cta_label": "View all new arrivals",
+      "cta_href": "/collections/new-arrivals"
+    },
+    {
+      "id": "section_winter_edit",
+      "type": "campaign",
+      "promotion_id": "promo_winter_edit"
+    },
+    {
+      "id": "section_best_sellers",
+      "type": "product_collection",
+      "eyebrow": "THE COMMUNITY PICKS",
+      "title": "Best sellers",
+      "description": "The pairs that earn a place in your everyday rotation.",
+      "collection_id": "pcol_best_sellers",
+      "limit": 4,
+      "cta_label": "Shop best sellers",
+      "cta_href": "/collections/best-sellers"
+    },
+    {
+      "id": "section_customizer",
+      "type": "editorial",
+      "eyebrow": "MAKE IT YOURS",
+      "title": "Your pair. Your palette.",
+      "description": "Explore selected styles and imagine them in your own colours.",
+      "image": "https://images.unsplash.com/photo-1552346154-21d32810aba3?auto=format&fit=crop&w=1400&q=85",
+      "cta_label": "Discover customization",
+      "cta_href": "/explore?customizable=true"
+    }
+  ]
+}

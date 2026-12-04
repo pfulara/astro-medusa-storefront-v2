@@ -1,0 +1,79 @@
+---
+import Button from "@/components/ui/Button.astro";
+import Checkbox from "@/components/ui/Checkbox.astro";
+import Input from "@/components/ui/Input.astro";
+import Select from "@/components/ui/Select.astro";
+import { FIELD_MAX_LENGTH, postalCodeExample } from "@/lib/store/checkout/details";
+import { ADDRESS_NAME_MAX_LENGTH, type AddressFormField, type FieldErrors } from "@/lib/store/customer/validation";
+import type { Country } from "@/lib/store/types";
+
+/**
+ * Address form (create and edit). Same fields and rules as the address
+ * in Checkout; countries come from the store's regions, so the address is usable at purchase.
+ */
+export type AddressFormValues = Record<AddressFormField, string> & { isDefaultShipping: boolean };
+
+interface Props {
+  /** `null` — new address. */
+  addressId: string | null;
+  values: AddressFormValues;
+  errors?: FieldErrors<AddressFormField>;
+  countries: readonly Country[];
+  cancelHref: string;
+}
+
+const { addressId, values, errors = {}, countries, cancelHref } = Astro.props;
+const example = values.countryCode ? postalCodeExample(values.countryCode) : null;
+const countryValue = values.countryCode || (countries.length === 1 ? (countries[0]?.code ?? "") : "");
+---
+
+<form method="post" novalidate class="flex flex-col gap-5" aria-label={addressId ? "Edit address" : "Add an address"}>
+  <input type="hidden" name="intent" value="save" />
+  {addressId && <input type="hidden" name="addressId" value={addressId} />}
+  <Input
+    id="address-name"
+    name="name"
+    label="Address name (optional)"
+    hint="For example Home or Work."
+    maxlength={ADDRESS_NAME_MAX_LENGTH}
+    value={values.name}
+    error={errors.name}
+  />
+  <div class="grid gap-5 sm:grid-cols-2">
+    <Input id="address-first-name" name="firstName" label="First name" autocomplete="given-name" required maxlength={FIELD_MAX_LENGTH.firstName} value={values.firstName} error={errors.firstName} />
+    <Input id="address-last-name" name="lastName" label="Last name" autocomplete="family-name" required maxlength={FIELD_MAX_LENGTH.lastName} value={values.lastName} error={errors.lastName} />
+  </div>
+  <Select
+    id="address-country"
+    name="countryCode"
+    label="Country"
+    autocomplete="country"
+    required
+    placeholder="Choose a country"
+    options={countries.map((country) => ({ value: country.code, label: country.name }))}
+    value={countryValue || undefined}
+    error={errors.countryCode}
+  />
+  <Input id="address-line-1" name="address1" label="Street address" autocomplete="address-line1" required maxlength={FIELD_MAX_LENGTH.address1} value={values.address1} error={errors.address1} />
+  <Input id="address-line-2" name="address2" label="Apartment, suite, etc. (optional)" autocomplete="address-line2" maxlength={FIELD_MAX_LENGTH.address2} value={values.address2} error={errors.address2} />
+  <div class="grid gap-5 sm:grid-cols-[minmax(0,10rem)_1fr]">
+    <Input
+      id="address-postal-code"
+      name="postalCode"
+      label="Postal code"
+      autocomplete="postal-code"
+      required
+      maxlength={FIELD_MAX_LENGTH.postalCode}
+      hint={example ? `Format: ${example}` : undefined}
+      value={values.postalCode}
+      error={errors.postalCode}
+    />
+    <Input id="address-city" name="city" label="City" autocomplete="address-level2" required maxlength={FIELD_MAX_LENGTH.city} value={values.city} error={errors.city} />
+  </div>
+  <Input id="address-phone" name="phone" type="tel" inputmode="tel" label="Phone (optional)" autocomplete="tel" maxlength={FIELD_MAX_LENGTH.phone} value={values.phone} error={errors.phone} />
+  <Checkbox id="address-default" name="isDefaultShipping" label="Use as my default delivery address" checked={values.isDefaultShipping} />
+  <div class="flex flex-wrap items-center gap-3">
+    <Button type="submit">{addressId ? "Save address" : "Add address"}</Button>
+    <Button href={cancelHref} variant="text">Cancel</Button>
+  </div>
+</form>

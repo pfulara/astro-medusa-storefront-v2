@@ -1,0 +1,73 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import { hintBase } from "./styles";
+
+interface Props extends Omit<HTMLAttributes<"input">, "class" | "id" | "type"> {
+  id: string;
+  name: string;
+  value: string;
+  label: string;
+  description?: string;
+  /**
+   * `default` — a classic radio with a label.
+   * `card` — the whole card is the label (e.g. shipping options, payment methods).
+   */
+  variant?: "default" | "card";
+  class?: string;
+}
+
+const { id, label, description, variant = "default", class: className, ...rest } = Astro.props;
+const descriptionId = description ? `${id}-description` : undefined;
+---
+
+{
+  variant === "card" ? (
+    <label
+      for={id}
+      class:list={[
+        "flex cursor-pointer items-start gap-3 rounded-md border border-border-strong bg-surface p-4",
+        "transition-colors duration-200 hover:border-fg",
+        "has-checked:border-fg has-checked:bg-surface-muted has-checked:ring-1 has-checked:ring-fg has-checked:ring-inset",
+        "has-disabled:cursor-not-allowed has-disabled:border-border has-disabled:opacity-60",
+        className,
+      ]}
+    >
+      <input
+        id={id}
+        type="radio"
+        aria-describedby={descriptionId}
+        class="mt-0.5 size-5 shrink-0 cursor-pointer accent-fg disabled:cursor-not-allowed"
+        {...rest}
+      />
+      <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span class="text-body-sm font-semibold text-fg">{label}</span>
+        {description && (
+          <span id={descriptionId} class={hintBase}>
+            {description}
+          </span>
+        )}
+      </span>
+      <slot name="aside" />
+    </label>
+  ) : (
+    <div class:list={["flex items-start gap-3", className]}>
+      <input
+        id={id}
+        type="radio"
+        aria-describedby={descriptionId}
+        class="mt-0.5 size-5 shrink-0 cursor-pointer accent-fg disabled:cursor-not-allowed"
+        {...rest}
+      />
+      <span class="flex flex-col gap-0.5">
+        <label for={id} class="cursor-pointer text-body-sm text-fg">
+          {label}
+        </label>
+        {description && (
+          <span id={descriptionId} class={hintBase}>
+            {description}
+          </span>
+        )}
+      </span>
+    </div>
+  )
+}

@@ -1,0 +1,24 @@
+---
+import type { HTMLTag } from "astro/types";
+
+interface Props {
+  as?: HTMLTag;
+  /** Maximum content width (--container-* tokens). */
+  size?: "prose" | "content" | "wide" | "full";
+  class?: string;
+  id?: string;
+}
+
+const { as: Tag = "div", size = "content", class: className, id } = Astro.props;
+
+const sizes = {
+  prose: "max-w-prose",
+  content: "max-w-content",
+  wide: "max-w-wide",
+  full: "max-w-none",
+} as const;
+---
+
+<Tag id={id} class:list={["mx-auto w-full px-gutter", sizes[size], className]}>
+  <slot />
+</Tag>

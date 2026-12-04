@@ -1,0 +1,18 @@
+---
+import Icon from "@/components/ui/Icon.astro";
+
+interface Props {
+  /** Whole rating 1–5. */
+  rating: number;
+  max?: number;
+  class?: string;
+}
+
+const { rating, max = 5, class: className } = Astro.props;
+const stars = Array.from({ length: max }, (_, index) => index < rating);
+---
+
+<p class:list={["flex items-center gap-0.5", className]}>
+  <span class="sr-only">Rated {rating} out of {max}</span>
+  {stars.map((filled) => <Icon name="star" size={16} class={filled ? "text-accent" : "text-border-strong"} />)}
+</p>

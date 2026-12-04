@@ -1,0 +1,38 @@
+---
+import { Image } from "astro:assets";
+import { imageSourceOptions } from "@/lib/images";
+
+/**
+ * Image with a responsive `srcset`, optimized by astro:assets (webp).
+ * `src` is an address from the data: `/images/...` points to a file in `src/assets/images`,
+ * a remote address must be allowed in `image.domains` (astro.config.mjs) — without
+ * explicit `width` / `height` its size is read during rendering.
+ */
+interface Props {
+  src: string;
+  /** Empty string for decorative images. */
+  alt: string;
+  widths: number[];
+  sizes: string;
+  width?: number | null;
+  height?: number | null;
+  loading?: "lazy" | "eager";
+  fetchpriority?: "high" | "auto";
+  class?: string;
+}
+
+const { src, alt, widths, sizes, width, height, loading = "lazy", fetchpriority = "auto", class: className } = Astro.props;
+const source = imageSourceOptions(src, { width, height });
+---
+
+<Image
+  {...source}
+  alt={alt}
+  widths={widths}
+  sizes={sizes}
+  format="webp"
+  loading={loading}
+  decoding="async"
+  fetchpriority={fetchpriority}
+  class={className}
+/>

@@ -1,0 +1,96 @@
+{
+  "shipping_options": [
+    {
+      "id": "so_parcel_locker",
+      "name": "Parcel locker",
+      "price_type": "flat",
+      "amount": 9.99,
+      "currency_code": "pln",
+      "provider_id": "manual_manual",
+      "insufficient_inventory": false,
+      "type": {
+        "id": "sotype_locker",
+        "label": "Parcel locker",
+        "description": "Pick up from a 24/7 parcel locker in 1–2 business days.",
+        "code": "locker"
+      },
+      "service_zone": {
+        "id": "serzo_pl",
+        "name": "Poland",
+        "geo_zones": [{ "type": "country", "country_code": "pl" }]
+      }
+    },
+    {
+      "id": "so_courier_standard",
+      "name": "Standard courier",
+      "price_type": "flat",
+      "amount": 14.99,
+      "currency_code": "pln",
+      "provider_id": "manual_manual",
+      "insufficient_inventory": false,
+      "type": {
+        "id": "sotype_standard",
+        "label": "Standard",
+        "description": "Door-to-door delivery in 2–4 business days.",
+        "code": "standard"
+      },
+      "service_zone": {
+        "id": "serzo_eu",
+        "name": "Region countries",
+        "geo_zones": [
+          { "type": "country", "country_code": "pl" },
+          { "type": "country", "country_code": "cz" },
+          { "type": "country", "country_code": "de" },
+          { "type": "country", "country_code": "lt" },
+          { "type": "country", "country_code": "sk" }
+        ]
+      }
+    },
+    {
+      "id": "so_courier_express",
+      "name": "Express courier",
+      "price_type": "flat",
+      "amount": 29.99,
+      "currency_code": "pln",
+      "provider_id": "manual_manual",
+      "insufficient_inventory": false,
+      "type": {
+        "id": "sotype_express",
+        "label": "Express",
+        "description": "Next business day when you order by 2 pm.",
+        "code": "express"
+      },
+      "service_zone": {
+        "id": "serzo_pl_de",
+        "name": "Poland and Germany",
+        "geo_zones": [
+          { "type": "country", "country_code": "pl" },
+          { "type": "country", "country_code": "de" }
+        ]
+      }
+    },
+    {
+      "id": "so_same_day_warsaw",
+      "name": "Same-day courier (Warsaw)",
+      "price_type": "flat",
+      "amount": 39,
+      "currency_code": "pln",
+      "provider_id": "manual_manual",
+      "insufficient_inventory": true,
+      "type": {
+        "id": "sotype_same_day",
+        "label": "Same day",
+        "description": "Delivered the same evening from our Warsaw store.",
+        "code": "same-day"
+      },
+      "service_zone": {
+        "id": "serzo_pl",
+        "name": "Poland",
+        "geo_zones": [{ "type": "country", "country_code": "pl" }]
+      }
+    }
+  ],
+  "count": 4,
+  "offset": 0,
+  "limit": 20
+}

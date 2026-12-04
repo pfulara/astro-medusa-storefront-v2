@@ -1,0 +1,78 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import FieldLabel from "./FieldLabel.astro";
+import FieldMessages from "./FieldMessages.astro";
+import Icon from "./Icon.astro";
+import { controlBase, describedBy } from "./styles";
+
+export interface SelectOption {
+  value: string;
+  label: string;
+  disabled?: boolean;
+}
+
+interface Props extends Omit<HTMLAttributes<"select">, "class" | "id" | "required"> {
+  id: string;
+  label: string;
+  required?: boolean;
+  options: readonly SelectOption[];
+  /** Value selected at the start. */
+  value?: string;
+  /** An “empty” option at the top of the list (e.g. “Select…”), not selectable after a change. */
+  placeholder?: string;
+  hint?: string;
+  error?: string;
+  hideLabel?: boolean;
+  class?: string;
+}
+
+const {
+  id,
+  label,
+  options,
+  value,
+  placeholder,
+  hint,
+  error,
+  hideLabel,
+  required,
+  class: className,
+  ...rest
+} = Astro.props;
+---
+
+<div class:list={["flex flex-col gap-1.5", className]}>
+  <FieldLabel for={id} required={required} hidden={hideLabel}>{label}</FieldLabel>
+  <div class="relative">
+    <!-- Native <select>: full accessibility and mobile support without a custom control. -->
+    <select
+      id={id}
+      required={required}
+      aria-invalid={error ? "true" : undefined}
+      aria-describedby={describedBy(id, hint, error)}
+      class:list={[controlBase, "h-11 cursor-pointer appearance-none pr-10"]}
+      {...rest}
+    >
+      {
+        placeholder && (
+          <option value="" disabled selected={value === undefined}>
+            {placeholder}
+          </option>
+        )
+      }
+      {
+        options.map((option) => (
+          <option value={option.value} disabled={option.disabled} selected={option.value === value}>
+            {option.label}
+          </option>
+        ))
+      }
+    </select>
+    <Icon
+      name="chevron-down"
+      size={18}
+      class="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-fg-muted"
+    />
+  </div>
+  <FieldMessages id={id} hint={hint} error={error} />
+</div>

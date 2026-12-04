@@ -1,0 +1,54 @@
+---
+import Button from "@/components/ui/Button.astro";
+import Icon from "@/components/ui/Icon.astro";
+import ResponsiveImage from "@/components/ui/ResponsiveImage.astro";
+import Section from "@/components/ui/Section.astro";
+import type { EditorialSectionContent } from "@/lib/store/types";
+
+/**
+ * Editorial section (e.g. personalization). The CTA leads to customizable
+ * products (`/explore?customizable=true`) — the customizer has worked since stage 09,
+ * so the section no longer has the “coming soon” label (fix from stage 12).
+ */
+interface Props {
+  content: EditorialSectionContent;
+}
+
+const { content } = Astro.props;
+const headingId = `${content.id}-title`;
+---
+
+<Section labelledby={headingId} tone="inverse" class="overflow-hidden">
+  <div class="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
+    <div class="reveal flex flex-col items-start gap-6 lg:order-1">
+      {
+        content.eyebrow && (
+          <p class="text-caption font-semibold tracking-eyebrow text-on-inverse-muted uppercase">{content.eyebrow}</p>
+        )
+      }
+      <h2 id={headingId} class="text-display uppercase">{content.title}</h2>
+      {content.description && <p class="max-w-prose text-lead text-on-inverse-muted">{content.description}</p>}
+      {
+        content.cta && (
+          <Button href={content.cta.href} variant="inverse" size="lg" class="group mt-2">
+            {content.cta.label}
+            <Icon name="arrow-right" size={18} class="transition-transform group-hover:translate-x-1" />
+          </Button>
+        )
+      }
+    </div>
+    {
+      content.imageUrl && (
+        <div class="relative aspect-4/5 overflow-hidden rounded-xl bg-surface-muted lg:order-2 lg:aspect-square">
+          <ResponsiveImage
+            src={content.imageUrl}
+            alt=""
+            widths={[480, 800, 1200]}
+            sizes="(min-width: 64rem) 50vw, 100vw"
+            class="absolute inset-0 size-full object-cover"
+          />
+        </div>
+      )
+    }
+  </div>
+</Section>

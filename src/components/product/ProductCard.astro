@@ -1,0 +1,108 @@
+---
+import Badge from "@/components/ui/Badge.astro";
+import Icon from "@/components/ui/Icon.astro";
+import ResponsiveImage from "@/components/ui/ResponsiveImage.astro";
+import { getColorValues, getProductHref, getSecondaryImage, isSoldOut } from "@/lib/store/product";
+import type { Product } from "@/lib/store/types";
+import Price from "./Price.astro";
+
+interface Props {
+  product: Product;
+  /** Heading level depending on the section context. */
+  headingLevel?: 2 | 3 | 4;
+  /** `sizes` attribute matching the layout of the grid the card is used in. */
+  sizes?: string;
+  loading?: "lazy" | "eager";
+  class?: string;
+}
+
+const {
+  product,
+  headingLevel = 3,
+  sizes = "(min-width: 64rem) 25vw, 50vw",
+  loading = "lazy",
+  class: className,
+} = Astro.props;
+
+const Heading = `h${headingLevel}` as const;
+const href = getProductHref(product);
+const secondary = getSecondaryImage(product);
+const colors = getColorValues(product);
+const category = product.categories[0]?.name ?? null;
+const soldOut = isSoldOut(product);
+const imageWidths = [360, 540, 720, 960];
+const meta = [category, colors.length > 1 ? `${colors.length} colours` : null].filter(
+  (value): value is string => value !== null,
+);
+---
+
+<!--
+  The whole card is clickable via a stretched link in the heading (after:inset-0) —
+  one focus stop per card and a proper link name for screen readers.
+-->
+<article
+  class:list={[
+    "group relative flex flex-col gap-4 rounded-lg",
+    "has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-focus",
+    className,
+  ]}
+>
+  <div class="relative aspect-4/5 overflow-hidden rounded-lg bg-surface-muted">
+    {
+      product.thumbnail ? (
+        <ResponsiveImage
+          src={product.thumbnail.url}
+          width={product.thumbnail.width}
+          height={product.thumbnail.height}
+          alt={product.thumbnail.alt}
+          widths={imageWidths}
+          sizes={sizes}
+          loading={loading}
+          class="absolute inset-0 size-full object-cover transition-transform duration-700 ease-out-quint group-hover:scale-104"
+        />
+      ) : (
+        <div class="absolute inset-0 flex items-center justify-center text-fg-muted">
+          <Icon name="box" size={40} title={`${product.title} — no image available`} />
+        </div>
+      )
+    }
+    {
+      secondary && (
+        <ResponsiveImage
+          src={secondary.url}
+          width={secondary.width}
+          height={secondary.height}
+          alt=""
+          widths={imageWidths}
+          sizes={sizes}
+          class="absolute inset-0 size-full object-cover opacity-0 transition-opacity duration-500 group-hover:opacity-100"
+        />
+      )
+    }
+    {
+      soldOut && (
+        <Badge variant="inverse" class="absolute top-3 left-3">
+          Sold out
+        </Badge>
+      )
+    }
+    <span
+      aria-hidden="true"
+      class="absolute right-3 bottom-3 flex size-10 translate-y-2 items-center justify-center rounded-full bg-surface text-fg opacity-0 shadow-md transition duration-300 group-hover:translate-y-0 group-hover:opacity-100"
+    >
+      <Icon name="arrow-right" size={18} />
+    </span>
+  </div>
+
+  <div class="flex flex-col gap-1">
+    <div class="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
+      <Heading class="text-body font-semibold">
+        <a href={href} class="no-underline after:absolute after:inset-0 focus-visible:outline-none">
+          {product.title}
+        </a>
+      </Heading>
+      {product.priceRange && <Price range={product.priceRange} class="shrink-0 text-body font-semibold" />}
+    </div>
+    {meta.length > 0 && <p class="text-body-sm text-fg-muted">{meta.join(" · ")}</p>}
+  </div>
+</article>

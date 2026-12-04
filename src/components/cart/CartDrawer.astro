@@ -1,0 +1,33 @@
+---
+import Button from "@/components/ui/Button.astro";
+import Drawer from "@/components/ui/Drawer.astro";
+import CartLineTemplate from "./CartLineTemplate.astro";
+
+/**
+ * Confirmation of adding to the cart. Opened by `cart-drawer.ts` only
+ * after the server responds (the `cart:added` event) — never earlier.
+ */
+const drawerId = "cart-drawer";
+---
+
+<Drawer id={drawerId} title="Added to your bag">
+  <div data-cart-drawer class="flex flex-col gap-6">
+    <ul data-cart-drawer-line class="flex flex-col"></ul>
+    <p data-cart-drawer-notices role="status" class="text-body-sm text-fg-muted empty:hidden"></p>
+    <dl data-cart-drawer-summary class="flex items-center justify-between border-t border-border pt-4 text-body">
+      <dt>Subtotal <span class="text-fg-muted">(<span data-slot="count"></span>)</span></dt>
+      <dd data-slot="subtotal" class="font-semibold tabular-nums"></dd>
+    </dl>
+  </div>
+  <div slot="footer" class="flex flex-col gap-3">
+    <Button href="/checkout" size="lg" fullWidth>Checkout</Button>
+    <Button href="/cart" variant="outline" size="lg" fullWidth>View bag</Button>
+  </div>
+  <CartLineTemplate variant="compact" />
+</Drawer>
+
+<script>
+  import { initCartDrawer } from "./cart-drawer";
+
+  initCartDrawer();
+</script>

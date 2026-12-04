@@ -1,0 +1,44 @@
+---
+import Icon from "@/components/ui/Icon.astro";
+import { controlBase } from "@/components/ui/styles";
+import { MAX_QUERY_LENGTH, type CatalogUrlState } from "@/lib/catalog/url-state";
+import CarryFields from "./CarryFields.astro";
+
+interface Props {
+  basePath: string;
+  state: CatalogUrlState;
+  /** Search context (e.g. collection name) for the field label. */
+  scopeLabel?: string;
+}
+
+const { basePath, state, scopeLabel } = Astro.props;
+const label = scopeLabel ? `Search ${scopeLabel}` : "Search products";
+---
+
+<form method="get" action={basePath} role="search" data-catalog-form="search" class="relative w-full">
+  <CarryFields state={state} owns={["q"]} />
+  <label for="catalog-search" class="sr-only">{label}</label>
+  <Icon
+    name="search"
+    size={18}
+    class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-fg-muted"
+  />
+  <input
+    id="catalog-search"
+    type="search"
+    name="q"
+    value={state.q}
+    maxlength={MAX_QUERY_LENGTH}
+    placeholder={label}
+    autocomplete="off"
+    enterkeyhint="search"
+    class:list={[controlBase, "h-11 pr-24 pl-10"]}
+    data-sync
+  />
+  <button
+    type="submit"
+    class="absolute top-1/2 right-1.5 h-8 -translate-y-1/2 rounded-full bg-fg px-4 text-caption font-semibold text-bg transition-colors hover:bg-fg/85"
+  >
+    Search
+  </button>
+</form>

@@ -1,0 +1,57 @@
+---
+import IconButton from "./IconButton.astro";
+
+/**
+ * The only overlay pattern in the project: a side panel on a native <dialog>.
+ * `showModal()` provides a focus trap, `inert` background, closing with the Esc key
+ * and focus return to the opening element.
+ *
+ * Opening: any element with `data-drawer-open="<id>"` (preferably a <button>
+ * with aria-controls="<id>" and aria-haspopup="dialog").
+ * Closing: the header button, an element with `data-drawer-close`, Esc, a click on the backdrop.
+ */
+interface Props {
+  id: string;
+  title: string;
+  side?: "left" | "right";
+  class?: string;
+}
+
+const { id, title, side = "right", class: className } = Astro.props;
+const titleId = `${id}-title`;
+---
+
+<dialog
+  id={id}
+  data-drawer
+  data-side={side}
+  aria-labelledby={titleId}
+  class:list={[
+    "drawer fixed inset-y-0 m-0 h-dvh max-h-none w-full max-w-drawer bg-surface p-0 text-fg shadow-overlay",
+    side === "right" ? "right-0 left-auto" : "right-auto left-0",
+    className,
+  ]}
+>
+  <div class="flex h-full flex-col">
+    <div class="flex h-header shrink-0 items-center justify-between gap-4 border-b border-border px-5">
+      <h2 id={titleId} class="text-h4">{title}</h2>
+      <IconButton label="Close" icon="close" data-drawer-close />
+    </div>
+    <div class="flex-1 overflow-y-auto overscroll-contain px-5 py-6">
+      <slot />
+    </div>
+    {
+      Astro.slots.has("footer") && (
+        <div class="shrink-0 border-t border-border px-5 py-4">
+          <slot name="footer" />
+        </div>
+      )
+    }
+  </div>
+</dialog>
+
+<script>
+  import { initDrawers } from "./drawer";
+
+  initDrawers();
+</script>

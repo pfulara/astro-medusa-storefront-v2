@@ -1,0 +1,672 @@
+{
+  "$comment": "3D model asset configuration (technical only; colorways and allowed colors live in product metadata.customizer) for FORME products. A product points to a model through metadata.model_3d (= src). Contract and validation: src/lib/three/model-types.ts; conventions and QA: docs/3d-assets.md.",
+  "version": 2,
+  "license": {
+    "status": "unconfirmed",
+    "origin": "AI-generated with Tripo (mesh names tripo_part_*), post-processed with glTF-Transform 4.5.1; supplied by the project owner as asset packs from an earlier 'Kix' catalog.",
+    "usage": "Demo only. Confirm the license (Tripo plan terms) before any public or commercial use."
+  },
+  "models": [
+    {
+      "src": "/models/sneakers/urban-runner.glb",
+      "version": 1,
+      "productId": "prod_urban_runner",
+      "productHandle": "urban-runner",
+      "sourcePack": "kix-orbit-high",
+      "bytes": 2036872,
+      "poster": {
+        "src": "/images/products/urban-runner/thumbnail.png",
+        "width": 512,
+        "height": 512
+      },
+      "appliedRotationYDegrees": 180,
+      "zones": [
+        "sole",
+        "upper",
+        "accent"
+      ],
+      "parts": [
+        {
+          "mesh": "tripo_part_0",
+          "zone": "sole",
+          "label": "Cupsole"
+        },
+        {
+          "mesh": "tripo_part_1",
+          "zone": "upper",
+          "label": "Upper"
+        },
+        {
+          "mesh": "tripo_part_2",
+          "zone": "accent",
+          "label": "Collar strap"
+        },
+        {
+          "mesh": "tripo_part_3",
+          "zone": "accent",
+          "label": "Ankle strap"
+        },
+        {
+          "mesh": "tripo_part_4",
+          "zone": "accent",
+          "label": "Strap tab"
+        },
+        {
+          "mesh": "tripo_part_5",
+          "zone": "accent",
+          "label": "Strap tab"
+        }
+      ],
+      "textureColors": {
+        "sole": "#EEC9D0",
+        "upper": "#E9B8C2",
+        "accent": "#E9B8C2"
+      }
+    },
+    {
+      "src": "/models/sneakers/cloud-pace.glb",
+      "version": 1,
+      "productId": "prod_cloud_pace",
+      "productHandle": "cloud-pace",
+      "sourcePack": "kix-tempo-run",
+      "bytes": 2025980,
+      "poster": {
+        "src": "/images/products/cloud-pace/thumbnail.png",
+        "width": 512,
+        "height": 512
+      },
+      "appliedRotationYDegrees": 0,
+      "zones": [
+        "upper",
+        "accent",
+        "sole"
+      ],
+      "parts": [
+        {
+          "mesh": "tripo_part_0",
+          "zone": "upper",
+          "label": "Mesh upper and laces"
+        },
+        {
+          "mesh": "tripo_part_1",
+          "zone": "accent",
+          "label": "Outsole"
+        },
+        {
+          "mesh": "tripo_part_2",
+          "zone": "sole",
+          "label": "Midsole"
+        }
+      ],
+      "textureColors": {
+        "upper": "#C5CAD1",
+        "accent": "#5AA9E0",
+        "sole": "#F2F3F5"
+      }
+    },
+    {
+      "src": "/models/sneakers/court-classic.glb",
+      "version": 1,
+      "productId": "prod_court_classic",
+      "productHandle": "court-classic",
+      "sourcePack": "kix-meridian-premium",
+      "bytes": 2339376,
+      "poster": {
+        "src": "/images/products/court-classic/thumbnail.png",
+        "width": 512,
+        "height": 512
+      },
+      "appliedRotationYDegrees": 180,
+      "zones": [
+        "sole",
+        "laces",
+        "upper",
+        "accent"
+      ],
+      "parts": [
+        {
+          "mesh": "tripo_part_0",
+          "zone": "sole",
+          "label": "Cupsole"
+        },
+        {
+          "mesh": "tripo_part_1",
+          "zone": "laces",
+          "label": "Laces and eyestay"
+        },
+        {
+          "mesh": "tripo_part_2",
+          "zone": "upper",
+          "label": "Quarter panel"
+        },
+        {
+          "mesh": "tripo_part_3",
+          "zone": "accent",
+          "label": "Heel tab and collar"
+        },
+        {
+          "mesh": "tripo_part_4",
+          "zone": "upper",
+          "label": "Heel panel"
+        },
+        {
+          "mesh": "tripo_part_5",
+          "zone": "upper",
+          "label": "Side panel"
+        },
+        {
+          "mesh": "tripo_part_6",
+          "zone": "upper",
+          "label": "Toe cap"
+        }
+      ],
+      "textureColors": {
+        "sole": "#F5F5F2",
+        "laces": "#F5F5F2",
+        "upper": "#F5F5F2",
+        "accent": "#A9C2A4"
+      }
+    },
+    {
+      "src": "/models/sneakers/terra-trail.glb",
+      "version": 1,
+      "productId": "prod_terra_trail",
+      "productHandle": "terra-trail",
+      "sourcePack": "kix-drill-tr",
+      "bytes": 3589180,
+      "poster": {
+        "src": "/images/products/terra-trail/thumbnail.png",
+        "width": 512,
+        "height": 512
+      },
+      "appliedRotationYDegrees": 0,
+      "zones": [
+        "upper",
+        "sole",
+        "accent"
+      ],
+      "parts": [
+        {
+          "mesh": "tripo_part_0",
+          "zone": "upper",
+          "label": "Upper, cage and laces"
+        },
+        {
+          "mesh": "tripo_part_1",
+          "zone": "sole",
+          "label": "Outsole"
+        },
+        {
+          "mesh": "tripo_part_2",
+          "zone": "accent",
+          "label": "Midsole"
+        },
+        {
+          "mesh": "tripo_part_3",
+          "zone": "accent",
+          "label": "Tongue top"
+        }
+      ],
+      "textureColors": {
+        "upper": "#A39A8B",
+        "sole": "#8C8476",
+        "accent": "#A39A8B"
+      }
+    },
+    {
+      "src": "/models/sneakers/studio-01.glb",
+      "version": 1,
+      "productId": "prod_studio_01",
+      "productHandle": "studio-01",
+      "sourcePack": "kix-strap-high-lx",
+      "bytes": 2011700,
+      "poster": {
+        "src": "/images/products/studio-01/thumbnail.png",
+        "width": 512,
+        "height": 512
+      },
+      "appliedRotationYDegrees": 0,
+      "zones": [
+        "upper",
+        "sole",
+        "accent"
+      ],
+      "parts": [
+        {
+          "mesh": "tripo_part_0",
+          "zone": "upper",
+          "label": "Upper"
+        },
+        {
+          "mesh": "tripo_part_1",
+          "zone": "sole",
+          "label": "Vulcanized sole"
+        },
+        {
+          "mesh": "tripo_part_2",
+          "zone": "accent",
+          "label": "Lower strap"
+        },
+        {
+          "mesh": "tripo_part_3",
+          "zone": "accent",
+          "label": "Top strap"
+        },
+        {
+          "mesh": "tripo_part_4",
+          "zone": "upper",
+          "label": "Collar pad"
+        },
+        {
+          "mesh": "tripo_part_5",
+          "zone": "accent",
+          "label": "Middle strap"
+        }
+      ],
+      "textureColors": {
+        "upper": "#A3194F",
+        "sole": "#EC5FA0",
+        "accent": "#A3194F"
+      }
+    },
+    {
+      "src": "/models/sneakers/velocity-knit.glb",
+      "version": 1,
+      "productId": "prod_velocity_knit",
+      "productHandle": "velocity-knit",
+      "sourcePack": "kix-pacer-2",
+      "bytes": 4752176,
+      "poster": {
+        "src": "/images/products/velocity-knit/thumbnail.png",
+        "width": 512,
+        "height": 512
+      },
+      "appliedRotationYDegrees": 0,
+      "zones": [
+        "upper",
+        "sole",
+        "accent"
+      ],
+      "parts": [
+        {
+          "mesh": "tripo_part_0",
+          "zone": "upper",
+          "label": "Mesh upper and laces"
+        },
+        {
+          "mesh": "tripo_part_1",
+          "zone": "sole",
+          "label": "Outsole"
+        },
+        {
+          "mesh": "tripo_part_2",
+          "zone": "accent",
+          "label": "Heel counter"
+        },
+        {
+          "mesh": "tripo_part_3",
+          "zone": "sole",
+          "label": "Midsole"
+        },
+        {
+          "mesh": "tripo_part_4",
+          "zone": "accent",
+          "label": "Pull tab"
+        }
+      ],
+      "textureColors": {
+        "upper": "#4C8BA0",
+        "sole": "#4C8BA0",
+        "accent": "#4C8BA0"
+      }
+    },
+    {
+      "src": "/models/sneakers/retro-wave.glb",
+      "version": 1,
+      "productId": "prod_retro_wave",
+      "productHandle": "retro-wave",
+      "sourcePack": "kix-court-1-retro",
+      "bytes": 2278568,
+      "poster": {
+        "src": "/images/products/retro-wave/thumbnail.png",
+        "width": 512,
+        "height": 512
+      },
+      "appliedRotationYDegrees": -135,
+      "zones": [
+        "sole",
+        "upper",
+        "laces",
+        "accent"
+      ],
+      "parts": [
+        {
+          "mesh": "tripo_part_0",
+          "zone": "sole",
+          "label": "Midsole and outsole"
+        },
+        {
+          "mesh": "tripo_part_1",
+          "zone": "upper",
+          "label": "Side panels and collar"
+        },
+        {
+          "mesh": "tripo_part_2",
+          "zone": "laces",
+          "label": "Laces"
+        },
+        {
+          "mesh": "tripo_part_3",
+          "zone": "accent",
+          "label": "Heel overlay"
+        },
+        {
+          "mesh": "tripo_part_4",
+          "zone": "upper",
+          "label": "Perforated toe box"
+        },
+        {
+          "mesh": "tripo_part_5",
+          "zone": "accent",
+          "label": "Toe and eyestay overlay"
+        }
+      ],
+      "textureColors": {
+        "sole": "#F4F4F2",
+        "upper": "#F4F4F2",
+        "laces": "#B3202A",
+        "accent": "#B3202A"
+      }
+    },
+    {
+      "src": "/models/sneakers/form-low.glb",
+      "version": 1,
+      "productId": "prod_form_low",
+      "productHandle": "form-low",
+      "sourcePack": "kix-mini-court",
+      "bytes": 1982148,
+      "poster": {
+        "src": "/images/products/form-low/thumbnail.png",
+        "width": 512,
+        "height": 512
+      },
+      "appliedRotationYDegrees": -135,
+      "zones": [
+        "upper",
+        "sole",
+        "accent"
+      ],
+      "parts": [
+        {
+          "mesh": "tripo_part_0",
+          "zone": "upper",
+          "label": "Upper"
+        },
+        {
+          "mesh": "tripo_part_1",
+          "zone": "sole",
+          "label": "Sole"
+        },
+        {
+          "mesh": "tripo_part_2",
+          "zone": "accent",
+          "label": "Lower strap"
+        },
+        {
+          "mesh": "tripo_part_3",
+          "zone": "accent",
+          "label": "Upper strap"
+        }
+      ],
+      "textureColors": {
+        "upper": "#6DB3E3",
+        "sole": "#6DB3E3",
+        "accent": "#6DB3E3"
+      }
+    },
+    {
+      "src": "/models/sneakers/night-shift.glb",
+      "version": 1,
+      "productId": "prod_night_shift",
+      "productHandle": "night-shift",
+      "sourcePack": "kix-nightshift-high",
+      "bytes": 1991904,
+      "poster": {
+        "src": "/images/products/night-shift/thumbnail.png",
+        "width": 512,
+        "height": 512
+      },
+      "appliedRotationYDegrees": 180,
+      "zones": [
+        "upper",
+        "sole"
+      ],
+      "parts": [
+        {
+          "mesh": "tripo_part_0",
+          "zone": "upper",
+          "label": "Upper, collar and laces"
+        },
+        {
+          "mesh": "tripo_part_1",
+          "zone": "sole",
+          "label": "Midsole"
+        },
+        {
+          "mesh": "tripo_part_2",
+          "zone": "sole",
+          "label": "Forefoot outsole"
+        },
+        {
+          "mesh": "tripo_part_3",
+          "zone": "sole",
+          "label": "Heel outsole"
+        },
+        {
+          "mesh": "tripo_part_4",
+          "zone": "sole",
+          "label": "Arch shank"
+        }
+      ],
+      "textureColors": {
+        "upper": "#151515",
+        "sole": "#F4F4F2"
+      }
+    },
+    {
+      "src": "/models/sneakers/summit-ridge.glb",
+      "version": 1,
+      "productId": "prod_summit_ridge",
+      "productHandle": "summit-ridge",
+      "sourcePack": "kix-summit-high",
+      "bytes": 3133948,
+      "poster": {
+        "src": "/images/products/summit-ridge/thumbnail.png",
+        "width": 512,
+        "height": 512
+      },
+      "appliedRotationYDegrees": 180,
+      "zones": [
+        "upper",
+        "sole",
+        "accent"
+      ],
+      "parts": [
+        {
+          "mesh": "tripo_part_0",
+          "zone": "upper",
+          "label": "Suede upper"
+        },
+        {
+          "mesh": "tripo_part_1",
+          "zone": "sole",
+          "label": "Gum sole"
+        },
+        {
+          "mesh": "tripo_part_2",
+          "zone": "accent",
+          "label": "Strap and collar"
+        },
+        {
+          "mesh": "tripo_part_3",
+          "zone": "accent",
+          "label": "Ankle strap"
+        },
+        {
+          "mesh": "tripo_part_4",
+          "zone": "accent",
+          "label": "Strap loop"
+        },
+        {
+          "mesh": "tripo_part_5",
+          "zone": "upper",
+          "label": "Collar lining"
+        },
+        {
+          "mesh": "tripo_part_6",
+          "zone": "accent",
+          "label": "Strap end"
+        },
+        {
+          "mesh": "tripo_part_7",
+          "zone": "accent",
+          "label": "Strap end"
+        }
+      ],
+      "textureColors": {
+        "upper": "#4F6B45",
+        "sole": "#B5652E",
+        "accent": "#4F6B45"
+      }
+    },
+    {
+      "src": "/models/sneakers/daybreak.glb",
+      "version": 1,
+      "productId": "prod_daybreak",
+      "productHandle": "daybreak",
+      "sourcePack": "kix-sandlot-suede",
+      "bytes": 2319644,
+      "poster": {
+        "src": "/images/products/daybreak/thumbnail.png",
+        "width": 512,
+        "height": 512
+      },
+      "appliedRotationYDegrees": 0,
+      "zones": [
+        "sole",
+        "upper",
+        "accent"
+      ],
+      "parts": [
+        {
+          "mesh": "tripo_part_0",
+          "zone": "sole",
+          "label": "Cupsole"
+        },
+        {
+          "mesh": "tripo_part_1",
+          "zone": "upper",
+          "label": "Suede upper and laces"
+        },
+        {
+          "mesh": "tripo_part_2",
+          "zone": "accent",
+          "label": "Heel panel"
+        },
+        {
+          "mesh": "tripo_part_3",
+          "zone": "accent",
+          "label": "Collar"
+        },
+        {
+          "mesh": "tripo_part_4",
+          "zone": "accent",
+          "label": "Heel collar"
+        },
+        {
+          "mesh": "tripo_part_5",
+          "zone": "accent",
+          "label": "Collar lining"
+        }
+      ],
+      "textureColors": {
+        "sole": "#B57A3F",
+        "upper": "#C99242",
+        "accent": "#C99242"
+      }
+    },
+    {
+      "src": "/models/sneakers/pace-pro.glb",
+      "version": 1,
+      "productId": "prod_pace_pro",
+      "productHandle": "pace-pro",
+      "sourcePack": "kix-circuit-trainer",
+      "bytes": 1858404,
+      "poster": {
+        "src": "/images/products/pace-pro/thumbnail.png",
+        "width": 512,
+        "height": 512
+      },
+      "appliedRotationYDegrees": 180,
+      "zones": [
+        "sole",
+        "upper",
+        "laces",
+        "accent"
+      ],
+      "parts": [
+        {
+          "mesh": "tripo_part_0",
+          "zone": "sole",
+          "label": "Midsole and outsole"
+        },
+        {
+          "mesh": "tripo_part_1",
+          "zone": "upper",
+          "label": "Knit upper"
+        },
+        {
+          "mesh": "tripo_part_2",
+          "zone": "laces",
+          "label": "Laces"
+        },
+        {
+          "mesh": "tripo_part_3",
+          "zone": "accent",
+          "label": "Heel pull tab"
+        },
+        {
+          "mesh": "tripo_part_4",
+          "zone": "laces",
+          "label": "Lace loop"
+        },
+        {
+          "mesh": "tripo_part_5",
+          "zone": "accent",
+          "label": "Heel stripe"
+        },
+        {
+          "mesh": "tripo_part_6",
+          "zone": "laces",
+          "label": "Lace loop"
+        },
+        {
+          "mesh": "tripo_part_7",
+          "zone": "laces",
+          "label": "Lace loop"
+        },
+        {
+          "mesh": "tripo_part_8",
+          "zone": "laces",
+          "label": "Lace loop"
+        }
+      ],
+      "textureColors": {
+        "sole": "#F4F4F1",
+        "upper": "#F4F4F1",
+        "laces": "#F4F4F1",
+        "accent": "#F4F4F1"
+      }
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import Spinner from "./Spinner.astro";
+import {
+  buttonBase,
+  buttonSizes,
+  buttonVariants,
+  textButtonSizes,
+  type ButtonSize,
+  type ButtonVariant,
+} from "./styles";
+
+interface Props extends Omit<HTMLAttributes<"button">, "class"> {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  /** Pending state: the button is disabled and announces `aria-busy`. */
+  loading?: boolean;
+  fullWidth?: boolean;
+  /** When provided, an `<a>` link styled as a button is rendered. */
+  href?: string;
+  target?: HTMLAttributes<"a">["target"];
+  rel?: string;
+  class?: string;
+}
+
+const {
+  variant = "primary",
+  size = "md",
+  loading = false,
+  fullWidth = false,
+  href,
+  target,
+  rel,
+  type = "button",
+  disabled = false,
+  class: className,
+  ...rest
+} = Astro.props;
+
+const classes = [
+  buttonBase,
+  buttonVariants[variant],
+  variant === "text" ? textButtonSizes[size] : buttonSizes[size],
+  fullWidth && "w-full",
+  loading && "cursor-progress",
+  className,
+];
+const spinnerSize = size === "lg" ? "md" : "sm";
+---
+
+{
+  href !== undefined ? (
+    disabled ? (
+      // A disabled link has no href — it is neither focusable nor clickable.
+      <a role="link" aria-disabled="true" class:list={classes} {...rest}>
+        <slot />
+      </a>
+    ) : (
+      <a href={href} target={target} rel={rel} class:list={classes} {...rest}>
+        <slot />
+      </a>
+    )
+  ) : (
+    <button
+      type={type}
+      disabled={disabled || loading}
+      aria-busy={loading ? "true" : undefined}
+      class:list={classes}
+      {...rest}
+    >
+      {loading && <Spinner size={spinnerSize} />}
+      <slot />
+    </button>
+  )
+}

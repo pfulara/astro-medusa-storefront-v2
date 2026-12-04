@@ -1,0 +1,60 @@
+---
+import ProductGrid from "@/components/product/ProductGrid.astro";
+import Button from "@/components/ui/Button.astro";
+import EmptyState from "@/components/ui/EmptyState.astro";
+import { catalogHref, countActiveFilters, DEFAULT_CATALOG_STATE, type CatalogUrlState } from "@/lib/catalog/url-state";
+import type { CatalogResult } from "@/lib/store/types";
+import ActiveFilters from "./ActiveFilters.astro";
+import Pagination from "./Pagination.astro";
+
+/**
+ * Results region — the only fragment swapped by the catalog script after a filter
+ * change. Contains the result count, active filters, grid / empty state and pagination.
+ */
+interface Props {
+  basePath: string;
+  state: CatalogUrlState;
+  result: CatalogResult;
+  totalPages: number;
+  pageSize: number;
+}
+
+const { basePath, state, result, totalPages, pageSize } = Astro.props;
+const first = result.count === 0 ? 0 : (state.page - 1) * pageSize + 1;
+const last = Math.min(state.page * pageSize, result.count);
+const summary =
+  result.count === 0
+    ? "No products found"
+    : totalPages > 1
+      ? `Showing ${first}–${last} of ${result.count} products`
+      : `${result.count} ${result.count === 1 ? "product" : "products"}`;
+---
+
+<div id="catalog-results" data-catalog-results class="flex flex-col gap-6 transition-opacity duration-200 aria-busy:opacity-50">
+  <h2 id="catalog-results-title" tabindex="-1" class="sr-only focus:outline-none">Results</h2>
+  <!-- Text to announce via an aria-live region outside the swapped fragment. -->
+  <p class="text-body-sm text-fg-muted" data-catalog-summary>{summary}</p>
+
+  <ActiveFilters basePath={basePath} state={state} facets={result.facets} />
+
+  {
+    result.products.length > 0 ? (
+      <ProductGrid products={result.products} columns={3} eagerCount={3} />
+    ) : (
+      <EmptyState
+        icon="search"
+        headingLevel={3}
+        title="No products match your filters"
+        description="Try removing a filter or searching for something else."
+      >
+        {countActiveFilters(state) > 0 && (
+          <Button href={catalogHref(basePath, { ...DEFAULT_CATALOG_STATE, sort: state.sort })} variant="outline" size="sm" data-catalog-link>
+            Clear all filters
+          </Button>
+        )}
+      </EmptyState>
+    )
+  }
+
+  <Pagination basePath={basePath} state={state} totalPages={totalPages} />
+</div>

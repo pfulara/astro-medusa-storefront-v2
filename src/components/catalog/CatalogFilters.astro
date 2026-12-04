@@ -1,0 +1,160 @@
+---
+import Button from "@/components/ui/Button.astro";
+import { normalizeText } from "@/lib/store/catalog-query";
+import type { CatalogFacets } from "@/lib/store/types";
+import type { CatalogUrlState } from "@/lib/catalog/url-state";
+import CarryFields from "./CarryFields.astro";
+
+/**
+ * Filters form (GET). Rendered twice — in the desktop panel and in the mobile
+ * Drawer — with a different `idPrefix`. Elements with `data-sync` are updated by the
+ * catalog script after every change (counters, selections, disabled states).
+ */
+interface Props {
+  idPrefix: string;
+  basePath: string;
+  state: CatalogUrlState;
+  facets: CatalogFacets;
+}
+
+const { idPrefix, basePath, state, facets } = Astro.props;
+
+const slug = (value: string) => normalizeText(value).replace(/[^a-z0-9]+/g, "-");
+const fid = (group: string, value: string) => `${idPrefix}-${group}-${slug(value)}`;
+const isChecked = (list: readonly string[], value: string) =>
+  list.some((selected) => normalizeText(selected) === normalizeText(value));
+
+const legendClass = "mb-3 text-caption font-semibold tracking-eyebrow text-fg-muted uppercase";
+const rowClass =
+  "flex cursor-pointer items-center gap-3 py-1.5 text-body-sm text-fg has-disabled:cursor-not-allowed has-disabled:text-fg-muted";
+const checkboxClass = "size-5 shrink-0 cursor-pointer accent-fg disabled:cursor-not-allowed";
+---
+
+<form
+  method="get"
+  action={basePath}
+  data-catalog-form="filters"
+  class="flex flex-col gap-8"
+  aria-label="Product filters"
+>
+  <CarryFields state={state} owns={["category", "color", "size", "availability"]} />
+
+  {
+    facets.categories.length > 0 && (
+      <fieldset>
+        <legend class={legendClass}>Category</legend>
+        {facets.categories.map((facet) => {
+          const id = fid("category", facet.value);
+          const checked = isChecked(state.categories, facet.value);
+          return (
+            <label for={id} class={rowClass}>
+              <input
+                id={id}
+                type="checkbox"
+                name="category"
+                value={facet.value}
+                checked={checked}
+                disabled={facet.count === 0 && !checked}
+                class={checkboxClass}
+                data-sync
+              />
+              <span class="flex-1">{facet.name}</span>
+              <span id={`${id}-count`} class="text-caption text-fg-muted tabular-nums" data-sync>
+                {facet.count}
+              </span>
+            </label>
+          );
+        })}
+      </fieldset>
+    )
+  }
+
+  {
+    facets.sizes.length > 0 && (
+      <fieldset>
+        <legend class={legendClass}>Size (EU)</legend>
+        <div class="grid grid-cols-3 gap-2">
+          {facets.sizes.map((facet) => {
+            const id = fid("size", facet.value);
+            const checked = isChecked(state.sizes, facet.value);
+            return (
+              // A toggle in the “chip” form: a native checkbox (sr-only) keeps semantics and keyboard support.
+              <label
+                for={id}
+                class="flex h-11 cursor-pointer items-center justify-center rounded-md border border-border-strong bg-surface text-body-sm font-semibold tabular-nums transition-colors hover:border-fg has-checked:border-fg has-checked:bg-fg has-checked:text-bg has-disabled:cursor-not-allowed has-disabled:border-border has-disabled:text-fg-muted has-disabled:line-through has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus"
+              >
+                <input
+                  id={id}
+                  type="checkbox"
+                  name="size"
+                  value={facet.value}
+                  checked={checked}
+                  disabled={facet.count === 0 && !checked}
+                  class="sr-only"
+                  data-sync
+                />
+                <span aria-hidden="true">{facet.value}</span>
+                <span class="sr-only">EU {facet.value}</span>
+              </label>
+            );
+          })}
+        </div>
+      </fieldset>
+    )
+  }
+
+  {
+    facets.colors.length > 0 && (
+      <fieldset>
+        <legend class={legendClass}>Colour</legend>
+        <div class="grid grid-cols-1 gap-x-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+          {facets.colors.map((facet) => {
+            const id = fid("color", facet.value);
+            const checked = isChecked(state.colors, facet.value);
+            return (
+              <label for={id} class={rowClass}>
+                <input
+                  id={id}
+                  type="checkbox"
+                  name="color"
+                  value={facet.value}
+                  checked={checked}
+                  disabled={facet.count === 0 && !checked}
+                  class={checkboxClass}
+                  data-sync
+                />
+                <span class="flex-1">{facet.value}</span>
+                <span id={`${id}-count`} class="text-caption text-fg-muted tabular-nums" data-sync>
+                  {facet.count}
+                </span>
+              </label>
+            );
+          })}
+        </div>
+      </fieldset>
+    )
+  }
+
+  <fieldset>
+    <legend class={legendClass}>Availability</legend>
+    <label for={`${idPrefix}-availability`} class={rowClass}>
+      <input
+        id={`${idPrefix}-availability`}
+        type="checkbox"
+        name="availability"
+        value="in-stock"
+        checked={state.inStock}
+        disabled={facets.inStockCount === 0 && !state.inStock}
+        class={checkboxClass}
+        data-sync
+      />
+      <span class="flex-1">In stock only</span>
+      <span id={`${idPrefix}-availability-count`} class="text-caption text-fg-muted tabular-nums" data-sync>
+        {facets.inStockCount}
+      </span>
+    </label>
+  </fieldset>
+
+  <!-- Without JS the filters are submitted with the button; the catalog script applies them immediately and hides the button. -->
+  <Button type="submit" variant="secondary" fullWidth data-catalog-nojs>Apply filters</Button>
+</form>

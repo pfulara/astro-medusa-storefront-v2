@@ -1,0 +1,122 @@
+---
+import { getImage } from "astro:assets";
+import Icon from "@/components/ui/Icon.astro";
+import IconButton from "@/components/ui/IconButton.astro";
+import Spinner from "@/components/ui/Spinner.astro";
+import { imageSourceOptions } from "@/lib/images";
+import { modelUrlFor } from "@/lib/three/model-access-server";
+
+/**
+ * 3D viewer markup: poster, states (loading / error) and the control bar.
+ * Does not load Three.js — `model-viewer.ts` does that only in `mountModelViewer`
+ * (e.g. after selecting the 3D tab). The viewer gets explicit inputs (model,
+ * poster, label), not a product object.
+ *
+ * `modelSrc` is the logical model identifier from the manifest; the browser gets a
+ * short-lived, signed endpoint URL (stage 13, `model-access.ts`), so the
+ * component works only on pages rendered on demand.
+ */
+interface Props {
+  modelSrc: string;
+  poster: { src: string; width: number; height: number };
+  /** Model name for screen readers, e.g. the product title. */
+  label: string;
+  /** File size (bytes) — for measurements in dev mode. */
+  modelBytes?: number;
+  class?: string;
+}
+
+const { modelSrc, poster, label, modelBytes, class: className } = Astro.props;
+
+// Empty URL → the viewer script shows the error state and the gallery (the manifest guarantees the `src` format).
+const modelUrl = modelUrlFor(modelSrc);
+if (modelUrl === null) console.error(`[model-viewer] model "${modelSrc}" has no valid model identifier`);
+
+let posterSrc: string | null = null;
+// A remote product model without a thumbnail has no poster — a placeholder with an icon.
+if (poster.src !== "") {
+  try {
+    const image = await getImage({ ...imageSourceOptions(poster.src, poster), width: 960, format: "webp" });
+    posterSrc = image.src;
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : "unknown error";
+    console.error(`[model-viewer] poster "${poster.src}" could not be prepared: ${reason}`);
+  }
+}
+---
+
+<div
+  data-model-viewer
+  data-model-src={modelUrl ?? ""}
+  data-model-label={`${label} — 3D model`}
+  data-model-bytes={modelBytes}
+  data-state="idle"
+  class:list={["group relative aspect-4/5 overflow-hidden rounded-lg bg-surface-muted", className]}
+>
+  {
+    posterSrc ? (
+      <img
+        data-viewer-poster
+        src={posterSrc}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        class="absolute inset-0 size-full object-contain p-8 transition-opacity duration-300 group-data-[state=ready]:opacity-0 motion-reduce:transition-none"
+      />
+    ) : (
+      <div data-viewer-poster class="absolute inset-0 flex items-center justify-center text-fg-muted" aria-hidden="true">
+        <Icon name="box" size={48} />
+      </div>
+    )
+  }
+
+  <div
+    data-viewer-stage
+    class="absolute inset-0 cursor-grab active:cursor-grabbing [&_canvas]:outline-none [&_canvas:focus-visible]:outline-2 [&_canvas:focus-visible]:-outline-offset-4 [&_canvas:focus-visible]:outline-focus"
+  >
+  </div>
+
+  <div
+    data-viewer-loading
+    class="pointer-events-none absolute inset-0 hidden items-center justify-center group-data-[state=loading]:flex"
+  >
+    <div class="flex items-center gap-3 rounded-full bg-surface/90 px-4 py-2 text-body-sm font-medium shadow-sm">
+      <Spinner size="sm" />
+      <span>Loading 3D model…</span>
+    </div>
+  </div>
+
+  <div
+    data-viewer-error
+    class="absolute inset-0 hidden flex-col items-center justify-center gap-4 bg-surface-muted/95 p-6 text-center group-data-[state=error]:flex"
+  >
+    <span class="text-danger"><Icon name="alert" size={32} /></span>
+    <p data-viewer-error-text class="max-w-xs text-body-sm text-fg">The 3D view isn't available right now.</p>
+    <button
+      type="button"
+      data-viewer-fallback
+      class="inline-flex min-h-11 items-center gap-2 rounded-full border border-border-strong bg-surface px-5 text-body-sm font-semibold transition-colors hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+    >
+      Show photos
+    </button>
+  </div>
+
+  <div
+    class="pointer-events-none absolute inset-x-3 bottom-3 hidden items-end justify-between gap-3 group-data-[state=ready]:flex"
+  >
+    <p data-viewer-hint class="rounded-full bg-surface/90 px-3 py-1 text-caption text-fg-muted">
+      <span class="pointer-coarse:hidden">Drag to rotate · scroll to zoom</span>
+      <span class="hidden pointer-coarse:inline">Drag to rotate · pinch to zoom</span>
+      <span class="sr-only">. Arrow keys rotate, plus and minus zoom.</span>
+    </p>
+    <IconButton
+      data-viewer-reset
+      label="Reset view"
+      icon="rotate-ccw"
+      variant="solid"
+      class="pointer-events-auto shadow-md"
+    />
+  </div>
+
+  <p data-viewer-status class="sr-only" aria-live="polite"></p>
+</div>

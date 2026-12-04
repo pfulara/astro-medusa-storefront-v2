@@ -1,0 +1,98 @@
+---
+/**
+ * Customer order details (stage 17). The Store API exposes an order by ID
+ * without login — the adapter checks whether it belongs to the logged-in customer
+ * (someone else's / nonexistent → 404). The page is view-only: no returns,
+ * cancellation or payments.
+ */
+import AddressCard from "@/components/account/AddressCard.astro";
+import OrderLineList from "@/components/account/OrderLineList.astro";
+import OrderStatusBadge from "@/components/account/OrderStatusBadge.astro";
+import OrderTotals from "@/components/account/OrderTotals.astro";
+import Button from "@/components/ui/Button.astro";
+import EmptyState from "@/components/ui/EmptyState.astro";
+import ErrorState from "@/components/ui/ErrorState.astro";
+import { siteLocale } from "@/config/site";
+import { loadAccount, requireCustomer } from "@/lib/account/guard";
+import { formatOrderDate, paymentStatusLabel, refundLabel } from "@/lib/account/view";
+import { summarizeReturns } from "@/lib/store/customer/returns";
+import { getOrder } from "@/lib/store/services/customer";
+import AccountLayout from "@/layouts/AccountLayout.astro";
+
+export const prerender = false;
+
+const gate = requireCustomer(Astro);
+if (!gate.ok) return gate.response;
+
+const orderId = Astro.params.id ?? "";
+const result = await loadAccount(Astro, "order details", () => getOrder(gate.token, orderId));
+if (result.status === "redirect") return result.response;
+const notFound = result.status === "error" && result.error.code === "not_found";
+if (result.status === "error") Astro.response.status = notFound ? 404 : 502;
+
+const order = result.status === "ok" ? result.data : null;
+const returns = order ? summarizeReturns(order) : null;
+const title = order ? `Order ${order.displayId}` : notFound ? "Order not found" : "Order";
+---
+
+<AccountLayout title={title} trail={[{ label: "Orders", href: "/account/orders" }, { label: order ? order.displayId : "Order" }]}>
+  {
+    result.status === "error" ? (
+      notFound ? (
+        <div class="flex flex-col items-start gap-4">
+          <EmptyState title="We couldn't find this order" description="It may belong to another account or the link may be incomplete." />
+          <Button href="/account/orders" variant="outline" size="sm">Back to orders</Button>
+        </div>
+      ) : (
+        <ErrorState title="We couldn't load this order" description={result.error.message} />
+      )
+    ) : (
+      order && (
+        <div class="flex flex-col gap-8">
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <OrderStatusBadge order={order} />
+            <p class="text-body-sm text-fg-muted">
+              Placed on <time datetime={order.createdAt}>{formatOrderDate(order.createdAt, siteLocale)}</time>
+            </p>
+            <p class="text-body-sm text-fg-muted">Payment: {paymentStatusLabel(order.paymentStatus)}</p>
+          </div>
+
+          {returns && (
+            <section aria-labelledby="order-returns-title" class="flex flex-col gap-2 rounded-lg border border-border-strong p-4">
+              <h2 id="order-returns-title" class="text-body font-semibold">Returns</h2>
+              <p class="text-body-sm text-fg-muted">
+                {[
+                  returns.requested > 0 ? `${returns.requested} requested` : null,
+                  returns.received > 0 ? `${returns.received} received` : null,
+                  returns.dismissed > 0 ? `${returns.dismissed} not accepted` : null,
+                  refundLabel(returns.refund),
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </p>
+            </section>
+          )}
+
+          <section aria-labelledby="order-items-title" class="flex flex-col gap-4">
+            <h2 id="order-items-title" class="text-h4">Items</h2>
+            <OrderLineList items={order.items} />
+          </section>
+
+          <div class="grid gap-6 md:grid-cols-2">
+            <section aria-labelledby="order-delivery-title" class="flex flex-col gap-3 rounded-lg border border-border bg-surface p-5">
+              <h2 id="order-delivery-title" class="text-body font-semibold">Delivery</h2>
+              {order.shippingAddress ? <AddressCard address={order.shippingAddress} /> : <p class="text-body-sm text-fg-muted">No delivery address.</p>}
+              {order.shippingMethods.length > 0 && <p class="text-body-sm text-fg-muted">{order.shippingMethods.join(", ")}</p>}
+              {order.email && <p class="text-body-sm text-fg-muted">{order.email}</p>}
+            </section>
+
+            <section aria-labelledby="order-summary-title" class="flex flex-col gap-3 rounded-lg border border-border bg-surface p-5">
+              <h2 id="order-summary-title" class="text-body font-semibold">Summary</h2>
+              <OrderTotals order={order} />
+            </section>
+          </div>
+        </div>
+      )
+    )
+  }
+</AccountLayout>

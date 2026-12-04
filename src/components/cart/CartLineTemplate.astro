@@ -1,0 +1,72 @@
+---
+import Icon from "@/components/ui/Icon.astro";
+import { controlBase } from "@/components/ui/styles";
+
+/**
+ * Cart line item template filled in the browser (`cart-render.ts`).
+ * The mock cart lives in localStorage, so the server does not know the items while
+ * rendering the page — the markup still stays in Astro, in one place.
+ *
+ * `full` — cart page (quantity editing, removal); `compact` — drawer after adding.
+ */
+interface Props {
+  variant?: "full" | "compact";
+}
+
+const { variant = "full" } = Astro.props;
+const full = variant === "full";
+// Shared look of the controls without `w-full` — the quantity field has a fixed, narrow width.
+const quantityClass = `${controlBase.replace("w-full ", "")} h-10 w-20 pr-2`;
+---
+
+<template data-cart-line-template={variant}>
+  <li class:list={["flex gap-4", full && "border-b border-border py-6 first:pt-0"]} data-cart-line>
+    <div class:list={["shrink-0 overflow-hidden rounded-md bg-surface-muted", full ? "size-24 sm:size-32" : "size-20"]}>
+      <img data-slot="image" src="" alt="" width="160" height="160" loading="lazy" decoding="async" class="size-full object-cover" />
+      <span data-slot="image-placeholder" hidden class="flex size-full items-center justify-center text-fg-muted">
+        <Icon name="bag" size={24} />
+      </span>
+    </div>
+    <div class="flex min-w-0 flex-1 flex-col gap-2">
+      <div class="flex items-start justify-between gap-4">
+        <div class="flex min-w-0 flex-col gap-1">
+          <h3 data-slot="title" class="text-body font-semibold"></h3>
+          <p data-slot="variant" class="text-body-sm text-fg-muted"></p>
+          <p data-slot="unit-price" class="text-caption text-fg-muted tabular-nums"></p>
+        </div>
+        <p data-slot="total" class="text-body font-semibold tabular-nums"></p>
+      </div>
+
+      <div data-slot="design" hidden class="flex flex-col gap-2 rounded-md border border-border bg-surface-muted p-3">
+        <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-caption">
+          <span class="inline-flex items-center gap-1 font-semibold">
+            <Icon name="box" size={14} />
+            Custom design
+          </span>
+          <span class="text-fg-muted">ID <span data-slot="design-id" class="font-mono"></span></span>
+        </p>
+        <ul data-slot="swatches" aria-label="Colors of your design" class="flex flex-wrap gap-x-4 gap-y-1 text-caption text-fg-muted"></ul>
+      </div>
+
+      {
+        full ? (
+          <div class="mt-auto flex flex-wrap items-center gap-x-4 gap-y-2">
+            <label data-slot="quantity-label" class="sr-only">Quantity</label>
+            <select data-slot="quantity" class={quantityClass} />
+            <button
+              type="button"
+              data-slot="remove"
+              class="inline-flex h-10 items-center gap-1.5 rounded-full text-body-sm font-semibold text-fg-muted underline-offset-4 hover:text-fg hover:underline disabled:pointer-events-none disabled:opacity-45"
+            >
+              <Icon name="close" size={16} />
+              Remove
+            </button>
+            <p data-slot="line-error" role="alert" hidden class="flex w-full items-start gap-1.5 text-caption font-medium text-danger" />
+          </div>
+        ) : (
+          <p data-slot="quantity-text" class="text-body-sm text-fg-muted" />
+        )
+      }
+    </div>
+  </li>
+</template>

@@ -1,0 +1,35 @@
+---
+interface Props {
+  variant?: "neutral" | "accent" | "inverse" | "outline" | "outline-inverse" | "success" | "danger";
+  size?: "sm" | "md";
+  class?: string;
+}
+
+const { variant = "neutral", size = "md", class: className } = Astro.props;
+
+const variants = {
+  neutral: "bg-surface-muted text-fg",
+  accent: "bg-accent text-on-accent",
+  inverse: "bg-inverse text-on-inverse",
+  outline: "border border-border-strong text-fg",
+  "outline-inverse": "border border-on-inverse/50 text-on-inverse",
+  success: "border border-success text-success",
+  danger: "border border-danger text-danger",
+} as const;
+
+const sizes = {
+  sm: "h-5 px-2 text-caption",
+  md: "h-6 px-2.5 text-caption",
+} as const;
+---
+
+<span
+  class:list={[
+    "inline-flex items-center gap-1 rounded-full font-semibold tracking-wide whitespace-nowrap uppercase",
+    variants[variant],
+    sizes[size],
+    className,
+  ]}
+>
+  <slot />
+</span>

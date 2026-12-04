@@ -1,0 +1,179 @@
+---
+import Badge from "@/components/ui/Badge.astro";
+import Button from "@/components/ui/Button.astro";
+import Icon from "@/components/ui/Icon.astro";
+import { siteLocale } from "@/config/site";
+import { describeSelection, selectPriceView, statusToneClasses } from "@/lib/product/purchase";
+import { buildPurchaseData } from "@/lib/product/purchase-data";
+import { findColorOptionId } from "@/lib/product/customizer";
+import { canOpenCustomizer, getCategoryHref } from "@/lib/store/product";
+import type { Product } from "@/lib/store/types";
+import { requiresVariantSelection, validateSelection, type VariantSelection } from "@/lib/store/variant-selection";
+import VariantSelector from "./VariantSelector.astro";
+
+/**
+ * Product info and the purchase panel. The server renders the complete state
+ * (also without JS); `variant-selector.ts` updates the price, availability and SKU
+ * after the selection changes, using the same logic (`variant-selection`, `purchase`).
+ *
+ * “Add to bag” (stage 10) requires JS: the server renders the button disabled,
+ * and `add-to-bag.ts` enables it for an available variant and adds the line item
+ * through the cart service (with the design from the customizer, if it was changed).
+ */
+interface Props {
+  product: Product;
+  selection: VariantSelection;
+  idPrefix: string;
+}
+
+const { product, selection, idPrefix } = Astro.props;
+
+const data = buildPurchaseData(product, siteLocale);
+const result = validateSelection(data, selection);
+const status = describeSelection(result, data.soldOut);
+const price = selectPriceView(data, result);
+const selectedVariant = result.status === "ok" || result.status === "unavailable" ? result.variant : null;
+const purchasable = result.status === "ok";
+const showSelector = requiresVariantSelection(data);
+const category = product.categories[0] ?? null;
+// “Customize” next to the color option (customizer colorways = variant colors); without it — the button under “Add to bag”.
+const customizeOptionId = canOpenCustomizer(product) && showSelector ? findColorOptionId(product) : null;
+const statusId = `${idPrefix}-status`;
+// `<` is encoded so that the data content cannot close the <script> tag.
+const payload = JSON.stringify(data).replace(/</g, "\\u003c");
+---
+
+<div
+  data-purchase
+  data-product-id={product.id}
+  data-selected-variant-id={selectedVariant?.id ?? ""}
+  data-purchasable={purchasable ? "true" : "false"}
+  class="flex flex-col gap-8"
+>
+  <div class="flex flex-col gap-3">
+    <div class="flex flex-wrap items-center gap-3">
+      {
+        category && (
+          <a
+            href={getCategoryHref(category)}
+            class="text-caption font-semibold tracking-wide text-fg-muted uppercase underline-offset-4 hover:text-fg hover:underline"
+          >
+            {category.name}
+          </a>
+        )
+      }
+      {data.soldOut && <Badge variant="inverse">Sold out</Badge>}
+    </div>
+    <h1 class="text-h2 uppercase">{product.title}</h1>
+    {product.subtitle && <p class="text-body text-fg-muted">{product.subtitle}</p>}
+    <p data-price class="text-h4 tabular-nums">
+      {
+        price ? (
+          <>
+            <span data-price-prefix hidden={price.prefix === null}>
+              {price.prefix}
+            </span>
+            <span data-price-amount class:list={[price.original && "text-accent"]}>
+              {price.amount}
+            </span>
+            <s data-price-original hidden={price.original === null} class="ml-2 text-body font-normal text-fg-muted">
+              <span class="sr-only">Original price: </span>
+              <span data-price-original-amount>{price.original}</span>
+            </s>
+          </>
+        ) : (
+          <span class="text-body text-fg-muted">Price unavailable</span>
+        )
+      }
+    </p>
+  </div>
+
+  {
+    showSelector && (
+      <VariantSelector
+        product={data}
+        selection={selection}
+        action={data.productHref}
+        idPrefix={idPrefix}
+        customizeOptionId={customizeOptionId}
+      />
+    )
+  }
+
+  <div class="flex flex-col gap-3">
+    <p
+      id={statusId}
+      data-purchase-status
+      aria-live="polite"
+      class:list={["flex items-center gap-2 text-body-sm font-medium", statusToneClasses[status.tone]]}
+    >
+      <span aria-hidden="true" class="size-2 shrink-0 rounded-full bg-current"></span>
+      <span data-purchase-status-text>{status.text}</span>
+    </p>
+    <Button size="lg" fullWidth disabled data-add-to-bag aria-describedby={`${idPrefix}-bag-note`}>
+      <Icon name="bag" size={20} />
+      Add to bag
+    </Button>
+    <p
+      id={`${idPrefix}-bag-note`}
+      data-add-to-bag-message
+      aria-live="polite"
+      class="flex items-start gap-2 text-caption text-fg-muted empty:hidden"
+    ></p>
+    <noscript>
+      <p class="flex items-start gap-2 text-caption text-fg-muted">
+        <Icon name="info" size={16} class="mt-px shrink-0" />
+        <span>Enable JavaScript to add items to your bag.</span>
+      </p>
+    </noscript>
+    {
+      // Hidden until product-media.ts confirms the customizer is present (requires JS and a model from the manifest).
+      canOpenCustomizer(product) && customizeOptionId === null && (
+        <Button variant="outline" size="lg" fullWidth hidden data-customizer-open>
+          <Icon name="box" size={20} />
+          Customize in 3D
+        </Button>
+      )
+    }
+  </div>
+
+  {
+    product.description && (
+      <div class="flex flex-col gap-3 border-t border-border pt-6">
+        <h2 class="text-body font-semibold">Description</h2>
+        <p class="text-body text-fg-muted">{product.description}</p>
+      </div>
+    )
+  }
+
+  <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 border-t border-border pt-6 text-body-sm">
+    {
+      product.brand && (
+        <>
+          <dt class="text-fg-muted">Brand</dt>
+          <dd>{product.brand}</dd>
+        </>
+      )
+    }
+    {
+      category && (
+        <>
+          <dt class="text-fg-muted">Category</dt>
+          <dd>{category.name}</dd>
+        </>
+      )
+    }
+    <dt class="text-fg-muted">SKU</dt>
+    <dd data-selected-sku class="tabular-nums">{selectedVariant?.sku ?? "—"}</dd>
+  </dl>
+
+  <script is:inline type="application/json" data-purchase-data set:html={payload} />
+</div>
+
+<script>
+  import { initAddToBag } from "./add-to-bag";
+  import { initPurchasePanels } from "./variant-selector";
+
+  initPurchasePanels();
+  initAddToBag();
+</script>

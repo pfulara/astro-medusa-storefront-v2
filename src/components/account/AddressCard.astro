@@ -1,0 +1,28 @@
+---
+import Badge from "@/components/ui/Badge.astro";
+import { addressLines } from "@/lib/account/view";
+import type { Country, ShippingAddress } from "@/lib/store/types";
+
+interface Props {
+  address: ShippingAddress;
+  countries?: readonly Country[];
+  title?: string | null;
+  isDefault?: boolean;
+}
+
+const { address, countries = [], title = null, isDefault = false } = Astro.props;
+---
+
+<div class="flex flex-col gap-2">
+  {
+    (title || isDefault) && (
+      <p class="flex flex-wrap items-center gap-2 text-body-sm font-semibold">
+        {title}
+        {isDefault && <Badge variant="outline" size="sm">Default</Badge>}
+      </p>
+    )
+  }
+  <address class="flex flex-col text-body-sm not-italic">
+    {addressLines(address, countries).map((line) => <span>{line}</span>)}
+  </address>
+</div>

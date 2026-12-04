@@ -1,0 +1,120 @@
+---
+/**
+ * Customer login (stage 17). Native POST form (works without JS),
+ * Post/Redirect/Get pattern. CSRF: Astro `security.checkOrigin` + `SameSite=Lax`.
+ * In a mode without accounts (mock) the form is disabled and explains why.
+ * The password never returns to the form or to logs.
+ */
+import FormAlert from "@/components/account/FormAlert.astro";
+import PageHeader from "@/components/layout/PageHeader.astro";
+import Button from "@/components/ui/Button.astro";
+import Input from "@/components/ui/Input.astro";
+import Section from "@/components/ui/Section.astro";
+import { markPrivate } from "@/lib/account/guard";
+import { readSessionToken, safeNextPath, writeSession } from "@/lib/account/session";
+import { CART_COOKIE } from "@/lib/cart/server";
+import { validateLogin, formText, type FieldErrors, type LoginField } from "@/lib/store/customer/validation";
+import { getStoreErrorMessage, httpStatusForStoreError, toStoreError } from "@/lib/store/errors";
+import { attachCartToCustomer, customerAccountsAvailable, signIn } from "@/lib/store/services/customer";
+import BaseLayout from "@/layouts/BaseLayout.astro";
+
+export const prerender = false;
+
+markPrivate(Astro);
+const available = customerAccountsAvailable();
+let next = safeNextPath(Astro.url.searchParams.get("next"));
+
+if (available && Astro.request.method === "GET" && readSessionToken(Astro.cookies)) {
+  return Astro.redirect(next, 303);
+}
+
+let email = "";
+let errors: FieldErrors<LoginField> = {};
+let alert: string | null = null;
+
+if (Astro.request.method === "POST") {
+  if (!available) {
+    Astro.response.status = 503;
+    alert = "Signing in isn't available in this demo.";
+  } else {
+    const form = await Astro.request.formData();
+    next = safeNextPath(formText(form, "next"));
+    email = formText(form, "email").trim();
+    const result = validateLogin(form);
+    if (!result.ok) {
+      Astro.response.status = 400;
+      errors = result.errors;
+    } else {
+      try {
+        const session = await signIn(result.value);
+        writeSession(Astro.cookies, session, Astro.url.protocol === "https:");
+        const cartId = Astro.cookies.get(CART_COOKIE)?.value;
+        if (cartId) await attachCartToCustomer(session.token, cartId);
+        return Astro.redirect(next, 303);
+      } catch (error) {
+        const storeError = toStoreError(error);
+        Astro.response.status = httpStatusForStoreError(storeError.code);
+        // One message for "no account" and "wrong password" — we do not reveal whether the account exists.
+        alert = storeError.code === "unauthorized" ? "Email or password is incorrect." : getStoreErrorMessage(storeError.code);
+        if (storeError.code !== "unauthorized") console.error(`[account] sign in failed (${storeError.code}): ${storeError.message}`);
+      }
+    }
+  }
+}
+---
+
+<BaseLayout title="Sign in" description="Sign in to see your orders, returns and saved addresses." noindex>
+  <PageHeader title="Sign in" breadcrumb={[{ label: "Home", href: "/" }, { label: "Sign in" }]} />
+  <Section spacing="compact" container="prose">
+    <div class="mx-auto flex max-w-md flex-col gap-6">
+      {
+        !available && (
+          <FormAlert tone="info">
+            <p class="font-semibold">Customer accounts need the Medusa backend.</p>
+            <p class="mt-1 text-fg-muted">
+              This store is running on local sample data, so signing in and the account area are turned off. Connect the store to
+              Medusa to enable them.
+            </p>
+          </FormAlert>
+        )
+      }
+      {available && alert && <FormAlert tone="error">{alert}</FormAlert>}
+
+      <form method="post" novalidate class="flex flex-col gap-5" aria-label="Sign in" data-login-form>
+        <input type="hidden" name="next" value={next} />
+        <fieldset disabled={!available} class="flex min-w-0 flex-col gap-5">
+          <Input
+            id="login-email"
+            name="email"
+            type="email"
+            label="Email"
+            autocomplete="email"
+            required
+            maxlength={254}
+            value={email}
+            error={errors.email}
+          />
+          <Input
+            id="login-password"
+            name="password"
+            type="password"
+            label="Password"
+            autocomplete="current-password"
+            required
+            maxlength={128}
+            error={errors.password}
+          />
+          <Button type="submit" size="lg" fullWidth disabled={!available}>Sign in</Button>
+        </fieldset>
+      </form>
+
+      {
+        available && (
+          <p class="text-body-sm text-fg-muted">
+            New here? <a href={next === "/account" ? "/account/register" : `/account/register?next=${encodeURIComponent(next)}`}>Create an account</a>
+          </p>
+        )
+      }
+    </div>
+  </Section>
+</BaseLayout>

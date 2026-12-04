@@ -1,0 +1,51 @@
+---
+/**
+ * Customer area navigation: a column on desktop, a scrollable bar on
+ * mobile. Logout is a POST form (not a link) — GET does not change state.
+ */
+interface Props {
+  currentPath: string;
+}
+
+const { currentPath } = Astro.props;
+
+const items = [
+  { label: "Overview", href: "/account" },
+  { label: "Orders", href: "/account/orders" },
+  { label: "Returns", href: "/account/returns" },
+  { label: "Profile", href: "/account/profile" },
+  { label: "Addresses", href: "/account/addresses" },
+] as const;
+
+function isCurrent(href: string): boolean {
+  return href === "/account" ? currentPath === "/account" : currentPath === href || currentPath.startsWith(`${href}/`);
+}
+---
+
+<nav aria-label="Account" class="-mx-gutter overflow-x-auto px-gutter lg:mx-0 lg:overflow-visible lg:px-0">
+  <ul class="flex gap-1 border-b border-border lg:flex-col lg:border-b-0">
+    {
+      items.map((item) => (
+        <li>
+          <a
+            href={item.href}
+            aria-current={isCurrent(item.href) ? "page" : undefined}
+            class="block border-b-2 border-transparent px-3 py-3 text-body-sm font-semibold whitespace-nowrap text-fg-muted no-underline transition-colors hover:text-fg aria-[current=page]:border-fg aria-[current=page]:text-fg lg:rounded-md lg:border-b-0 lg:py-2.5 lg:aria-[current=page]:bg-surface-muted"
+          >
+            {item.label}
+          </a>
+        </li>
+      ))
+    }
+    <li class="lg:mt-4 lg:border-t lg:border-border lg:pt-4">
+      <form method="post" action="/account/logout">
+        <button
+          type="submit"
+          class="block w-full cursor-pointer px-3 py-3 text-left text-body-sm font-semibold whitespace-nowrap text-fg-muted transition-colors hover:text-fg lg:rounded-md lg:py-2.5"
+        >
+          Sign out
+        </button>
+      </form>
+    </li>
+  </ul>
+</nav>

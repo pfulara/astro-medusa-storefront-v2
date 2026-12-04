@@ -1,0 +1,21 @@
+---
+/**
+ * Cart. The page is rendered on demand like the other store pages,
+ * but the line items are filled in by the browser through `/api/cart` (the mock cart is
+ * in localStorage, the Medusa cart in an httpOnly cookie).
+ */
+import CartPageView from "@/components/cart/CartPageView.astro";
+import PageHeader from "@/components/layout/PageHeader.astro";
+import Section from "@/components/ui/Section.astro";
+import { checkoutPlacesOrders } from "@/lib/store/services/checkout";
+import BaseLayout from "@/layouts/BaseLayout.astro";
+
+export const prerender = false;
+---
+
+<BaseLayout title="Your bag" description="Review the sneakers in your bag, update quantities and continue to checkout." noindex>
+  <PageHeader title="Your bag" breadcrumb={[{ label: "Home", href: "/" }, { label: "Bag" }]} />
+  <Section spacing="compact">
+    <CartPageView placesOrders={checkoutPlacesOrders()} />
+  </Section>
+</BaseLayout>

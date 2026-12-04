@@ -1,0 +1,13 @@
+---
+import Badge from "@/components/ui/Badge.astro";
+import { orderStatusView } from "@/lib/account/view";
+import type { CustomerOrderSummary } from "@/lib/store/types";
+
+interface Props {
+  order: Pick<CustomerOrderSummary, "status" | "fulfillmentStatus" | "paymentStatus">;
+}
+
+const view = orderStatusView(Astro.props.order);
+---
+
+<Badge variant={view.tone} size="sm">{view.label}</Badge>

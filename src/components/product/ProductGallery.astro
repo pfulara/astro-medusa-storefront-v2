@@ -1,0 +1,175 @@
+---
+import { getImage } from "astro:assets";
+import Icon from "@/components/ui/Icon.astro";
+import IconButton from "@/components/ui/IconButton.astro";
+import { imageSourceOptions } from "@/lib/images";
+import type { ProductImage } from "@/lib/store/types";
+
+/**
+ * Product gallery: a horizontal image strip with `scroll-snap` + thumbnails.
+ *
+ * Without JS it works natively (scrolling / swipe, thumbnails as `#slide` anchors).
+ * The script (`gallery.ts`) adds previous / next buttons, a counter,
+ * keyboard control and active thumbnail synchronization.
+ *
+ * Images are prepared by `getImage` in a try/catch: an image that cannot
+ * be fetched (e.g. 404 on a remote host) does not break page rendering —
+ * a placeholder appears in its place.
+ */
+interface Props {
+  images: readonly ProductImage[];
+  productTitle: string;
+  /** Slide identifier prefix (unique on the page). */
+  idPrefix: string;
+}
+
+const { images, productTitle, idPrefix } = Astro.props;
+
+const WIDTHS = [160, 320, 480, 720, 960, 1280];
+
+interface GalleryImage {
+  id: string;
+  alt: string;
+  src: string | null;
+  srcset: string | null;
+}
+
+const slides: GalleryImage[] = await Promise.all(
+  images.map(async (image): Promise<GalleryImage> => {
+    try {
+      const result = await getImage({ ...imageSourceOptions(image.url, image), widths: WIDTHS, format: "webp" });
+      return { id: image.id, alt: image.alt, src: result.src, srcset: result.srcSet.attribute };
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : "unknown error";
+      console.error(`[gallery] image "${image.id}" could not be prepared: ${reason}`);
+      return { id: image.id, alt: image.alt, src: null, srcset: null };
+    }
+  }),
+);
+
+const total = slides.length;
+const slideId = (index: number) => `${idPrefix}-slide-${index + 1}`;
+---
+
+{
+  total === 0 ? (
+    <div class="flex aspect-4/5 flex-col items-center justify-center gap-3 rounded-lg bg-surface-muted text-fg-muted">
+      <Icon name="box" size={48} />
+      <p class="text-body-sm">{productTitle} — no image available</p>
+    </div>
+  ) : (
+    <div data-gallery class="flex flex-col gap-3 lg:flex-row-reverse lg:items-start lg:gap-4">
+      <div class="relative min-w-0 flex-1">
+        <div
+          data-gallery-viewport
+          tabindex={total > 1 ? 0 : undefined}
+          role="region"
+          aria-roledescription={total > 1 ? "carousel" : undefined}
+          aria-label={`${productTitle} images`}
+          class="flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain rounded-lg bg-surface-muted [scrollbar-width:none] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus [&::-webkit-scrollbar]:hidden"
+        >
+          {slides.map((slide, index) => (
+            <div
+              id={slideId(index)}
+              role={total > 1 ? "group" : undefined}
+              aria-roledescription={total > 1 ? "slide" : undefined}
+              aria-label={total > 1 ? `${index + 1} of ${total}` : undefined}
+              class="relative aspect-4/5 w-full shrink-0 snap-center"
+            >
+              {/* Placeholder under the image — visible when the image does not exist or fails to load in the browser. */}
+              <div class="absolute inset-0 flex items-center justify-center text-fg-muted" aria-hidden={slide.src ? "true" : undefined}>
+                <Icon name="box" size={48} title={slide.src ? undefined : `${slide.alt} — image unavailable`} />
+              </div>
+              {slide.src && (
+                <img
+                  data-gallery-image
+                  src={slide.src}
+                  srcset={slide.srcset ?? undefined}
+                  sizes="(min-width: 64rem) 55vw, 100vw"
+                  alt={slide.alt}
+                  loading={index === 0 ? "eager" : "lazy"}
+                  fetchpriority={index === 0 ? "high" : "auto"}
+                  decoding="async"
+                  class="absolute inset-0 size-full object-cover"
+                />
+              )}
+            </div>
+          ))}
+        </div>
+
+        {total > 1 && (
+          <>
+            <div class="pointer-events-none absolute inset-x-3 top-1/2 flex -translate-y-1/2 justify-between">
+              <IconButton
+                data-gallery-prev
+                hidden
+                label="Previous image"
+                icon="chevron-left"
+                variant="solid"
+                class="pointer-events-auto shadow-md"
+              />
+              <IconButton
+                data-gallery-next
+                hidden
+                label="Next image"
+                icon="chevron-right"
+                variant="solid"
+                class="pointer-events-auto shadow-md"
+              />
+            </div>
+            <p
+              data-gallery-counter
+              hidden
+              aria-hidden="true"
+              class="absolute right-3 bottom-3 rounded-full bg-surface/90 px-3 py-1 text-caption font-semibold tabular-nums"
+            >
+              1 / {total}
+            </p>
+          </>
+        )}
+      </div>
+
+      {total > 1 && (
+        <ul
+          aria-label="Choose image"
+          class="flex gap-2 overflow-x-auto p-1 [scrollbar-width:none] lg:w-22 lg:shrink-0 lg:flex-col lg:overflow-visible lg:p-0"
+        >
+          {slides.map((slide, index) => (
+            <li class="shrink-0">
+              <a
+                href={`#${slideId(index)}`}
+                data-gallery-thumb
+                data-index={index}
+                aria-label={`Show image ${index + 1} of ${total}`}
+                aria-current={index === 0 ? "true" : undefined}
+                class="relative block aspect-4/5 w-16 overflow-hidden rounded-md border-2 border-transparent bg-surface-muted transition-colors hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus aria-[current=true]:border-fg sm:w-20 lg:w-full"
+              >
+                <span class="absolute inset-0 flex items-center justify-center text-fg-muted">
+                  <Icon name="box" size={20} />
+                </span>
+                {slide.src && (
+                  <img
+                    data-gallery-image
+                    src={slide.src}
+                    srcset={slide.srcset ?? undefined}
+                    sizes="88px"
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    class="absolute inset-0 size-full object-cover"
+                  />
+                )}
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+<script>
+  import { initGalleries } from "./gallery";
+
+  initGalleries();
+</script>

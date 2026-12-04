@@ -1,0 +1,81 @@
+---
+import Icon from "@/components/ui/Icon.astro";
+import { catalogHref, updateCatalogState, type CatalogUrlState } from "@/lib/catalog/url-state";
+
+/** Numbered pagination — plain links (work without JS and can be shared). */
+interface Props {
+  basePath: string;
+  state: CatalogUrlState;
+  totalPages: number;
+}
+
+const { basePath, state, totalPages } = Astro.props;
+const current = state.page;
+const hrefFor = (page: number) => catalogHref(basePath, updateCatalogState(state, { page }));
+
+/** Page numbers with ellipses: 1 … (n-1) n (n+1) … last. */
+function pageItems(): (number | "gap")[] {
+  if (totalPages <= 7) return Array.from({ length: totalPages }, (_, index) => index + 1);
+  const pages = new Set([1, totalPages, current - 1, current, current + 1]);
+  const sorted = [...pages].filter((page) => page >= 1 && page <= totalPages).sort((a, b) => a - b);
+  return sorted.flatMap((page, index) => {
+    const previous = sorted[index - 1];
+    return previous !== undefined && page - previous > 1 ? ["gap" as const, page] : [page];
+  });
+}
+
+const itemClass =
+  "inline-flex size-11 items-center justify-center rounded-full text-body-sm font-semibold tabular-nums no-underline transition-colors";
+---
+
+{
+  totalPages > 1 && (
+    <nav aria-label="Pagination" class="flex justify-center pt-4">
+      <ul class="flex items-center gap-1">
+        <li>
+          {current > 1 ? (
+            <a href={hrefFor(current - 1)} data-catalog-link="page" class:list={[itemClass, "hover:bg-surface-muted"]} aria-label="Previous page">
+              <Icon name="chevron-left" size={18} />
+            </a>
+          ) : (
+            <span class:list={[itemClass, "text-fg-muted opacity-40"]} aria-hidden="true">
+              <Icon name="chevron-left" size={18} />
+            </span>
+          )}
+        </li>
+        {pageItems().map((item) =>
+          item === "gap" ? (
+            <li aria-hidden="true" class="px-1 text-fg-muted">
+              …
+            </li>
+          ) : (
+            <li>
+              {item === current ? (
+                <span aria-current="page" class:list={[itemClass, "bg-fg text-bg"]}>
+                  <span class="sr-only">Page </span>
+                  {item}
+                </span>
+              ) : (
+                <a href={hrefFor(item)} data-catalog-link="page" class:list={[itemClass, "hover:bg-surface-muted"]}>
+                  <span class="sr-only">Page </span>
+                  {item}
+                </a>
+              )}
+            </li>
+          ),
+        )}
+        <li>
+          {current < totalPages ? (
+            <a href={hrefFor(current + 1)} data-catalog-link="page" class:list={[itemClass, "hover:bg-surface-muted"]} aria-label="Next page">
+              <Icon name="chevron-right" size={18} />
+            </a>
+          ) : (
+            <span class:list={[itemClass, "text-fg-muted opacity-40"]} aria-hidden="true">
+              <Icon name="chevron-right" size={18} />
+            </span>
+          )}
+        </li>
+      </ul>
+    </nav>
+  )
+}

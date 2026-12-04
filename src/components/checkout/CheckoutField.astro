@@ -1,0 +1,69 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import FieldLabel from "@/components/ui/FieldLabel.astro";
+import Icon from "@/components/ui/Icon.astro";
+import { controlBase, errorBase, fieldIds, hintBase } from "@/components/ui/styles";
+import { FIELD_MAX_LENGTH, type CheckoutField } from "@/lib/store/checkout/details";
+
+/**
+ * Checkout form field. Unlike `ui/Input`, the error message
+ * is in the DOM from the start (hidden) — the script fills it after validation, setting
+ * `aria-invalid` and `aria-describedby`. Styling from the same classes as `ui/Input`.
+ */
+interface Props {
+  name: CheckoutField;
+  label: string;
+  control?: "input" | "select";
+  type?: "text" | "email" | "tel";
+  autocomplete: HTMLAttributes<"input">["autocomplete"];
+  inputmode?: HTMLAttributes<"input">["inputmode"];
+  required?: boolean;
+  hint?: string;
+  class?: string;
+}
+
+const { name, label, control = "input", type = "text", autocomplete, inputmode, required = false, hint, class: className } = Astro.props;
+const id = `checkout-${name}`;
+const ids = fieldIds(id);
+---
+
+<div class:list={["flex flex-col gap-1.5", className]} data-field={name}>
+  <FieldLabel for={id} required={required}>{label}{!required && <span class="font-normal text-fg-muted"> (optional)</span>}</FieldLabel>
+  {
+    control === "select" ? (
+      <div class="relative">
+        <select
+          id={id}
+          name={name}
+          required={required}
+          autocomplete={autocomplete}
+          aria-describedby={hint ? ids.hint : undefined}
+          data-hint-id={hint ? ids.hint : undefined}
+          class:list={[controlBase, "h-11 cursor-pointer appearance-none pr-10"]}
+        >
+          <option value="">Choose a country</option>
+        </select>
+        <Icon name="chevron-down" size={18} class="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-fg-muted" />
+      </div>
+    ) : (
+      <input
+        id={id}
+        name={name}
+        type={type}
+        required={required}
+        autocomplete={autocomplete}
+        inputmode={inputmode}
+        maxlength={FIELD_MAX_LENGTH[name]}
+        spellcheck="false"
+        aria-describedby={hint ? ids.hint : undefined}
+        data-hint-id={hint ? ids.hint : undefined}
+        class:list={[controlBase, "h-11"]}
+      />
+    )
+  }
+  {hint && <p id={ids.hint} class={hintBase} data-slot="hint">{hint}</p>}
+  <p id={ids.error} class={errorBase} data-slot="error" hidden>
+    <Icon name="alert" size={16} class="mt-px" />
+    <span data-slot="error-message"></span>
+  </p>
+</div>

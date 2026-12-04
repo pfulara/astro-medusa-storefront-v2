@@ -1,0 +1,127 @@
+---
+/**
+ * Confirmation of a placed order (stage 18, `medusa` mode only).
+ *
+ * The Store API exposes an order by ID without login, so the page shows it
+ * only to the browser that placed it (httpOnly cookie set
+ * by `/api/checkout` after `place-order`, valid for a day). Another ID or `mock` mode → 404.
+ * The page is view-only: no payments, cancellation or returns.
+ */
+import AddressCard from "@/components/account/AddressCard.astro";
+import OrderLineList from "@/components/account/OrderLineList.astro";
+import OrderTotals from "@/components/account/OrderTotals.astro";
+import PageHeader from "@/components/layout/PageHeader.astro";
+import Button from "@/components/ui/Button.astro";
+import EmptyState from "@/components/ui/EmptyState.astro";
+import ErrorState from "@/components/ui/ErrorState.astro";
+import Icon from "@/components/ui/Icon.astro";
+import Section from "@/components/ui/Section.astro";
+import { siteLocale } from "@/config/site";
+import { readSessionToken } from "@/lib/account/session";
+import { formatOrderDate, paymentStatusLabel } from "@/lib/account/view";
+import { PLACED_ORDER_COOKIE } from "@/lib/cart/server";
+import { getStoreErrorMessage, toStoreError, type StoreError } from "@/lib/store/errors";
+import { checkoutPlacesOrders, getPlacedOrder } from "@/lib/store/services/checkout";
+import { customerAccountsAvailable } from "@/lib/store/services/customer";
+import type { CustomerOrder } from "@/lib/store/types";
+import BaseLayout from "@/layouts/BaseLayout.astro";
+
+export const prerender = false;
+
+// Order data (address, email) — no cache.
+Astro.response.headers.set("cache-control", "private, no-store");
+
+const orderId = Astro.params.id ?? "";
+const ownsOrder = checkoutPlacesOrders() && orderId.length > 0 && Astro.cookies.get(PLACED_ORDER_COOKIE)?.value === orderId;
+
+let order: CustomerOrder | null = null;
+let error: StoreError | null = null;
+if (ownsOrder) {
+  try {
+    order = await getPlacedOrder(orderId);
+  } catch (caught) {
+    error = toStoreError(caught);
+    console.error(`[order] confirmation failed (${error.code}): ${error.message}`);
+  }
+}
+const notFound = !ownsOrder || error?.code === "not_found";
+if (notFound) Astro.response.status = 404;
+else if (error) Astro.response.status = 502;
+
+const signedIn = customerAccountsAvailable() && readSessionToken(Astro.cookies) !== null;
+const title = order ? `Order ${order.displayId} confirmed` : notFound ? "Order not found" : "Order";
+---
+
+<BaseLayout title={title} description="Your order confirmation." noindex>
+  {
+    order ? (
+      <>
+        <PageHeader
+          title="Thank you for your order"
+          description={`Order ${order.displayId} has been placed. ${order.email ? `We'll send updates to ${order.email}.` : ""}`}
+          breadcrumb={[{ label: "Home", href: "/" }, { label: "Order confirmation" }]}
+        />
+        <Section spacing="compact">
+          <div class="flex flex-col gap-8">
+            <div role="status" class="flex items-start gap-3 rounded-lg border border-success p-5">
+              <Icon name="check" size={20} class="mt-0.5 shrink-0 text-success" />
+              <div class="flex flex-col gap-1">
+                <p class="text-body font-semibold">Order {order.displayId} received</p>
+                <p class="text-body-sm text-fg-muted">
+                  Placed on <time datetime={order.createdAt}>{formatOrderDate(order.createdAt, siteLocale)}</time> ·{" "}
+                  {paymentStatusLabel(order.paymentStatus)}
+                </p>
+              </div>
+            </div>
+
+            <section aria-labelledby="order-items-title" class="flex flex-col gap-4">
+              <h2 id="order-items-title" class="text-h4">Items</h2>
+              <OrderLineList items={order.items} />
+            </section>
+
+            <div class="grid gap-6 md:grid-cols-2">
+              <section aria-labelledby="order-delivery-title" class="flex flex-col gap-3 rounded-lg border border-border bg-surface p-5">
+                <h2 id="order-delivery-title" class="text-body font-semibold">Delivery</h2>
+                {order.shippingAddress ? <AddressCard address={order.shippingAddress} /> : <p class="text-body-sm text-fg-muted">No delivery address.</p>}
+                {order.shippingMethods.length > 0 && <p class="text-body-sm text-fg-muted">{order.shippingMethods.join(", ")}</p>}
+              </section>
+
+              <section aria-labelledby="order-summary-title" class="flex flex-col gap-3 rounded-lg border border-border bg-surface p-5">
+                <h2 id="order-summary-title" class="text-body font-semibold">Summary</h2>
+                <OrderTotals order={order} />
+              </section>
+            </div>
+
+            <div class="flex flex-wrap gap-3">
+              <Button href="/explore">Continue shopping</Button>
+              {signedIn && (
+                <Button href={`/account/orders/${encodeURIComponent(order.id)}`} variant="outline">
+                  View in your account
+                </Button>
+              )}
+            </div>
+          </div>
+        </Section>
+      </>
+    ) : (
+      <Section>
+        {notFound ? (
+          <EmptyState
+            title="We couldn't find this order"
+            description="Order confirmations are shown only in the browser that placed the order, for 24 hours. Signed-in customers can find all orders in their account."
+            icon="bag"
+          >
+            <div class="flex flex-wrap justify-center gap-3">
+              <Button href="/explore">Explore sneakers</Button>
+              {signedIn && <Button href="/account/orders" variant="outline">Your orders</Button>}
+            </div>
+          </EmptyState>
+        ) : (
+          <ErrorState title="Your order was placed, but we can't show it right now" description={error ? getStoreErrorMessage(error.code) : ""}>
+            <Button variant="outline" href={Astro.url.pathname}>Try again</Button>
+          </ErrorState>
+        )}
+      </Section>
+    )
+  }
+</BaseLayout>

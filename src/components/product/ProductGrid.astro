@@ -1,0 +1,39 @@
+---
+import type { Product } from "@/lib/store/types";
+import ProductCard from "./ProductCard.astro";
+
+/** Product card grid — a single place defining the layout and the `sizes` attribute. */
+interface Props {
+  products: readonly Product[];
+  /** Number of columns from the `lg` breakpoint (mobile is always 2). */
+  columns?: 2 | 3 | 4;
+  headingLevel?: 2 | 3 | 4;
+  /** First N images loaded immediately (above the fold). */
+  eagerCount?: number;
+  class?: string;
+}
+
+const { products, columns = 4, headingLevel = 3, eagerCount = 0, class: className } = Astro.props;
+
+const layouts = {
+  2: { grid: "grid-cols-2", sizes: "(min-width: 64rem) 30vw, 50vw" },
+  3: { grid: "grid-cols-2 lg:grid-cols-3", sizes: "(min-width: 64rem) 25vw, 50vw" },
+  4: { grid: "grid-cols-2 lg:grid-cols-4", sizes: "(min-width: 64rem) 25vw, 50vw" },
+} as const;
+const layout = layouts[columns];
+---
+
+<ul class:list={["grid gap-x-4 gap-y-10 md:gap-x-6", layout.grid, className]}>
+  {
+    products.map((product, index) => (
+      <li class="reveal">
+        <ProductCard
+          product={product}
+          headingLevel={headingLevel}
+          sizes={layout.sizes}
+          loading={index < eagerCount ? "eager" : "lazy"}
+        />
+      </li>
+    ))
+  }
+</ul>

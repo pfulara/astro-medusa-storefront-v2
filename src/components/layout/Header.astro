@@ -1,0 +1,88 @@
+---
+import Container from "@/components/ui/Container.astro";
+import Drawer from "@/components/ui/Drawer.astro";
+import IconButton from "@/components/ui/IconButton.astro";
+import { siteName, type NavItem } from "@/config/site";
+
+interface Props {
+  navItems: readonly NavItem[];
+  /** Path of the current page — to mark the active item (aria-current). */
+  currentPath: string;
+  /** Identifier prefix (allows rendering several headers, e.g. in the style guide). */
+  idPrefix?: string;
+  /** `sticky` for the page header, `static` e.g. for the preview in the style guide. */
+  position?: "sticky" | "static";
+}
+
+const { navItems, currentPath, idPrefix = "site", position = "sticky" } = Astro.props;
+const drawerId = `${idPrefix}-mobile-nav`;
+
+function isCurrent(href: string): boolean {
+  return href === "/" ? currentPath === "/" : currentPath === href || currentPath.startsWith(`${href}/`);
+}
+---
+
+<header
+  class:list={[
+    "border-b border-border bg-bg/90 backdrop-blur-md",
+    position === "sticky" && "sticky top-0 z-(--z-header)",
+  ]}
+>
+  <Container class="flex h-header items-center justify-between gap-6">
+    <a href="/" class="font-display text-h4 font-black tracking-tight uppercase no-underline">
+      {siteName}
+    </a>
+
+    <nav aria-label="Main navigation" class="hidden md:block">
+      <ul class="flex items-center gap-8">
+        {
+          navItems.map((item) => (
+            <li>
+              <a
+                href={item.href}
+                aria-current={isCurrent(item.href) ? "page" : undefined}
+                class="text-body-sm font-semibold text-fg-muted no-underline transition-colors hover:text-fg aria-[current=page]:text-fg aria-[current=page]:underline aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-8"
+              >
+                {item.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <div class="flex items-center gap-1">
+      <!-- Header actions (e.g. search, cart) are added by later stages. -->
+      <slot name="actions" />
+      <IconButton
+        label="Open menu"
+        icon="menu"
+        class="md:hidden"
+        data-drawer-open={drawerId}
+        aria-controls={drawerId}
+        aria-haspopup="dialog"
+        aria-expanded="false"
+      />
+    </div>
+  </Container>
+</header>
+
+<Drawer id={drawerId} title="Menu">
+  <nav aria-label="Main navigation (mobile)">
+    <ul class="flex flex-col">
+      {
+        navItems.map((item) => (
+          <li>
+            <a
+              href={item.href}
+              aria-current={isCurrent(item.href) ? "page" : undefined}
+              class="flex items-center border-b border-border py-4 text-h4 no-underline aria-[current=page]:text-accent"
+            >
+              {item.label}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </nav>
+</Drawer>

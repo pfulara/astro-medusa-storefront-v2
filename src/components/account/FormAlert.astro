@@ -1,0 +1,27 @@
+---
+import Icon from "@/components/ui/Icon.astro";
+
+/**
+ * Message above an account form: an error (role="alert"), a success after saving, or
+ * information (role="status"). The content is fixed application text — not customer data.
+ */
+interface Props {
+  tone: "error" | "success" | "info";
+  class?: string;
+}
+
+const { tone, class: className } = Astro.props;
+const tones = {
+  error: "border-danger text-danger",
+  success: "border-success text-success",
+  info: "border-border-strong text-fg",
+} as const;
+---
+
+<div
+  role={tone === "error" ? "alert" : "status"}
+  class:list={["flex items-start gap-2 rounded-md border p-3 text-body-sm", tones[tone], className]}
+>
+  <Icon name={tone === "success" ? "check" : tone === "error" ? "alert" : "info"} size={18} class="mt-px shrink-0" />
+  <div><slot /></div>
+</div>

@@ -1,0 +1,60 @@
+---
+/**
+ * Customer order list (stage 17), pagination in `?page=` (a link to share
+ * only with yourself — the page requires a session). Orders come from Medusa; this
+ * storefront does not place them.
+ */
+import OrderSummaryCard from "@/components/account/OrderSummaryCard.astro";
+import Button from "@/components/ui/Button.astro";
+import EmptyState from "@/components/ui/EmptyState.astro";
+import ErrorState from "@/components/ui/ErrorState.astro";
+import { loadAccount, requireCustomer } from "@/lib/account/guard";
+import { pageCount } from "@/lib/account/view";
+import { listOrders, ORDERS_PAGE_SIZE, parsePage } from "@/lib/store/services/customer";
+import AccountLayout from "@/layouts/AccountLayout.astro";
+
+export const prerender = false;
+
+const gate = requireCustomer(Astro);
+if (!gate.ok) return gate.response;
+
+const page = parsePage(Astro.url.searchParams.get("page"));
+const result = await loadAccount(Astro, "order list", () => listOrders(gate.token, page));
+if (result.status === "redirect") return result.response;
+if (result.status === "error") Astro.response.status = 502;
+
+const pages = result.status === "ok" ? pageCount(result.data.count, ORDERS_PAGE_SIZE) : 1;
+// Page out of range → the last existing one (e.g. after the number of orders changes).
+if (result.status === "ok" && page > pages) return Astro.redirect(pages === 1 ? "/account/orders" : `/account/orders?page=${pages}`, 303);
+const href = (target: number) => (target === 1 ? "/account/orders" : `/account/orders?page=${target}`);
+---
+
+<AccountLayout title="Orders" trail={[{ label: "Orders" }]}>
+  {
+    result.status === "error" ? (
+      <ErrorState title="We couldn't load your orders" description={result.error.message} />
+    ) : result.data.orders.length === 0 ? (
+      <EmptyState title="No orders yet" description="Orders placed for your account will show up here." icon="bag" />
+    ) : (
+      <div class="flex flex-col gap-6">
+        <p class="text-body-sm text-fg-muted" aria-live="polite">
+          {result.data.count === 1 ? "1 order" : `${result.data.count} orders`}
+          {pages > 1 && ` · page ${page} of ${pages}`}
+        </p>
+        <ul class="flex flex-col gap-3">
+          {result.data.orders.map((order) => (
+            <li>
+              <OrderSummaryCard order={order} />
+            </li>
+          ))}
+        </ul>
+        {pages > 1 && (
+          <nav aria-label="Order pages" class="flex items-center justify-between gap-3">
+            {page > 1 ? <Button href={href(page - 1)} variant="outline" size="sm">Newer orders</Button> : <span />}
+            {page < pages ? <Button href={href(page + 1)} variant="outline" size="sm">Older orders</Button> : <span />}
+          </nav>
+        )}
+      </div>
+    )
+  }
+</AccountLayout>

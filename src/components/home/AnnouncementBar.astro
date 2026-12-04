@@ -1,0 +1,41 @@
+---
+import Container from "@/components/ui/Container.astro";
+import Icon from "@/components/ui/Icon.astro";
+import type { Promotion } from "@/lib/store/types";
+
+/**
+ * Announcement bar (sitewide promotion). Presentation content only —
+ * the code is not verified or applied in the storefront.
+ */
+interface Props {
+  promotion: Promotion;
+}
+
+const { promotion } = Astro.props;
+---
+
+<aside aria-label="Announcement" class="bg-inverse text-on-inverse">
+  <Container class="flex min-h-11 flex-wrap items-center justify-center gap-x-4 gap-y-1 py-2.5 text-center text-caption sm:text-body-sm">
+    {
+      promotion.label && (
+        // Accent as a decorative element — accent text on `inverse` does not meet AA contrast for small type.
+        <span class="inline-flex items-center gap-2 font-semibold tracking-eyebrow uppercase">
+          <span class="size-1.5 rounded-full bg-accent" aria-hidden="true" />
+          {promotion.label}
+        </span>
+      )
+    }
+    <p class="text-on-inverse">{promotion.description ?? promotion.title}</p>
+    {
+      promotion.cta && (
+        <a
+          href={promotion.cta.href}
+          class="group inline-flex items-center gap-1 font-semibold text-on-inverse underline underline-offset-4 hover:no-underline"
+        >
+          {promotion.cta.label}
+          <Icon name="arrow-right" size={14} class="transition-transform group-hover:translate-x-0.5" />
+        </a>
+      )
+    }
+  </Container>
+</aside>

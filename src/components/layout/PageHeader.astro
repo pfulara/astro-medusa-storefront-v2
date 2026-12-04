@@ -1,0 +1,29 @@
+---
+import Container from "@/components/ui/Container.astro";
+import Breadcrumb, { type BreadcrumbItem } from "./Breadcrumb.astro";
+
+interface Props {
+  title: string;
+  description?: string;
+  /** Small label above the title. */
+  eyebrow?: string;
+  breadcrumb?: readonly BreadcrumbItem[];
+  class?: string;
+}
+
+const { title, description, eyebrow, breadcrumb, class: className } = Astro.props;
+---
+
+<div class:list={["border-b border-border pt-8 pb-10 md:pt-10 md:pb-14", className]}>
+  <Container class="flex flex-col gap-6">
+    {breadcrumb && breadcrumb.length > 0 && <Breadcrumb items={breadcrumb} />}
+    <div class="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+      <div class="flex max-w-prose flex-col gap-3">
+        {eyebrow && <p class="text-caption font-semibold tracking-eyebrow text-fg-muted uppercase">{eyebrow}</p>}
+        <h1 class="text-h1">{title}</h1>
+        {description && <p class="text-lead text-fg-muted">{description}</p>}
+      </div>
+      {Astro.slots.has("actions") && <div class="flex shrink-0 flex-wrap gap-3"><slot name="actions" /></div>}
+    </div>
+  </Container>
+</div>

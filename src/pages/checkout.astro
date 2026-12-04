@@ -1,0 +1,56 @@
+---
+/**
+ * Checkout. Rendered on demand; data is filled in by the browser through
+ * `/api/checkout` (the mock cart is in localStorage, the Medusa cart in a cookie).
+ * `mock` mode ends at the summary (demo); in `medusa` mode the last step
+ * places the order with the payment provider configured in the backend (stage 18).
+ *
+ * Stage 17: for a logged-in customer the server attaches account data (profile and address
+ * book) to prefill the form. This is a convenience only — an error or an
+ * expired session does not block checkout (the customer buys as a guest).
+ */
+import CheckoutView from "@/components/checkout/CheckoutView.astro";
+import PageHeader from "@/components/layout/PageHeader.astro";
+import Section from "@/components/ui/Section.astro";
+import { clearSession, readSessionToken } from "@/lib/account/session";
+import { buildCheckoutPrefill, type CheckoutPrefill } from "@/lib/checkout/prefill";
+import { toStoreError } from "@/lib/store/errors";
+import { checkoutPlacesOrders } from "@/lib/store/services/checkout";
+import { customerAccountsAvailable, getCustomer, listAddresses } from "@/lib/store/services/customer";
+import BaseLayout from "@/layouts/BaseLayout.astro";
+
+export const prerender = false;
+
+const placesOrders = checkoutPlacesOrders();
+const customerToken = customerAccountsAvailable() ? readSessionToken(Astro.cookies) : null;
+let prefill: CheckoutPrefill | null = null;
+if (customerToken) {
+  // Page with customer data — no cache.
+  Astro.response.headers.set("cache-control", "private, no-store");
+  try {
+    const [customer, addresses] = await Promise.all([getCustomer(customerToken), listAddresses(customerToken)]);
+    prefill = buildCheckoutPrefill(customer, addresses);
+  } catch (error) {
+    const storeError = toStoreError(error);
+    if (storeError.code === "unauthorized") clearSession(Astro.cookies);
+    else console.warn(`[checkout] customer details unavailable (${storeError.code})`);
+  }
+}
+---
+
+<BaseLayout
+  title="Checkout"
+  description={placesOrders
+    ? "Enter your contact and delivery details, choose delivery and payment, and place your order."
+    : "Enter your contact and delivery details and choose a delivery option. Demo checkout — no order is placed."}
+  noindex
+>
+  <PageHeader
+    title="Checkout"
+    description={placesOrders ? "Add your details, choose delivery and payment, then place your order." : "Review your details and delivery. This demo ends before an order is placed."}
+    breadcrumb={[{ label: "Home", href: "/" }, { label: "Bag", href: "/cart" }, { label: "Checkout" }]}
+  />
+  <Section spacing="compact">
+    <CheckoutView prefill={prefill} placesOrders={placesOrders} />
+  </Section>
+</BaseLayout>

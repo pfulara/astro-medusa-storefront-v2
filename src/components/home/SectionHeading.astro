@@ -1,0 +1,36 @@
+---
+import Icon from "@/components/ui/Icon.astro";
+import type { Link } from "@/lib/store/types";
+
+/** Shared homepage section heading: eyebrow, title, description and a “see all” link. */
+interface Props {
+  id: string;
+  title: string;
+  eyebrow?: string | null;
+  description?: string | null;
+  cta?: Link | null;
+  tone?: "default" | "inverse";
+}
+
+const { id, title, eyebrow = null, description = null, cta = null, tone = "default" } = Astro.props;
+const muted = tone === "inverse" ? "text-on-inverse-muted" : "text-fg-muted";
+---
+
+<div class="reveal flex flex-col justify-between gap-6 md:flex-row md:items-end">
+  <div class="flex max-w-prose flex-col gap-3">
+    {eyebrow && <p class:list={["text-caption font-semibold tracking-eyebrow uppercase", muted]}>{eyebrow}</p>}
+    <h2 id={id} class="text-h2">{title}</h2>
+    {description && <p class:list={["text-lead", muted]}>{description}</p>}
+  </div>
+  {
+    cta && (
+      <a
+        href={cta.href}
+        class="group/cta inline-flex shrink-0 items-center gap-2 self-start text-body-sm font-semibold underline-offset-4 hover:underline md:self-auto"
+      >
+        {cta.label}
+        <Icon name="arrow-right" size={18} class="transition-transform duration-300 group-hover/cta:translate-x-1" />
+      </a>
+    )
+  }
+</div>

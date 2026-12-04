@@ -1,0 +1,26 @@
+---
+import Icon from "@/components/ui/Icon.astro";
+import { buttonBase, iconButtonSizes, iconButtonVariants } from "@/components/ui/styles";
+import { readSessionToken } from "@/lib/account/session";
+import { customerAccountsAvailable } from "@/lib/store/services/customer";
+
+/**
+ * Account entry in the header (stage 17): a plain link (works without JS).
+ * “Logged in” = presence of the session cookie — no Medusa request on every
+ * page; token validity is only checked by the account page. In a mode without accounts
+ * (mock) the link leads to the login page with a note that Medusa is required.
+ *
+ * Prerendered pages (404, style guide) have no cookies — they show the “logged out” state.
+ */
+const signedIn = !Astro.isPrerendered && customerAccountsAvailable() && readSessionToken(Astro.cookies) !== null;
+---
+
+<a
+  href={signedIn ? "/account" : "/account/login"}
+  data-account-icon
+  aria-label={signedIn ? "Account (signed in)" : "Sign in"}
+  class:list={[buttonBase, "relative px-0", iconButtonVariants.ghost, iconButtonSizes.md]}
+>
+  <Icon name="user" size={22} />
+  {signedIn && <span aria-hidden="true" class="absolute right-2 bottom-2 size-2 rounded-full bg-success ring-2 ring-bg"></span>}
+</a>

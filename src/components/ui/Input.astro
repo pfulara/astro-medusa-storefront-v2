@@ -1,0 +1,33 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import FieldLabel from "./FieldLabel.astro";
+import FieldMessages from "./FieldMessages.astro";
+import { controlBase, describedBy } from "./styles";
+
+interface Props extends Omit<HTMLAttributes<"input">, "class" | "id" | "required"> {
+  id: string;
+  label: string;
+  required?: boolean;
+  hint?: string;
+  /** Validation error message — sets `aria-invalid` and is linked via `aria-describedby`. */
+  error?: string;
+  hideLabel?: boolean;
+  class?: string;
+}
+
+const { id, label, hint, error, hideLabel, required, type = "text", class: className, ...rest } = Astro.props;
+---
+
+<div class:list={["flex flex-col gap-1.5", className]}>
+  <FieldLabel for={id} required={required} hidden={hideLabel}>{label}</FieldLabel>
+  <input
+    id={id}
+    type={type}
+    required={required}
+    aria-invalid={error ? "true" : undefined}
+    aria-describedby={describedBy(id, hint, error)}
+    class:list={[controlBase, "h-11"]}
+    {...rest}
+  />
+  <FieldMessages id={id} hint={hint} error={error} />
+</div>

@@ -1,0 +1,43 @@
+---
+import ProductGrid from "@/components/product/ProductGrid.astro";
+import Section from "@/components/ui/Section.astro";
+import type { LoadResult } from "@/lib/store/services/result";
+import type { Product, ProductCollectionSectionContent } from "@/lib/store/types";
+import SectionError from "./SectionError.astro";
+import SectionHeading from "./SectionHeading.astro";
+
+/**
+ * Product collection section (New arrivals, Best sellers) or the “Latest” fallback.
+ * Empty collection → the section is not rendered (neutral fallback, no substitute products).
+ */
+interface Props {
+  content: ProductCollectionSectionContent;
+  result: LoadResult<{ products: Product[] }>;
+  tone?: "default" | "surface";
+}
+
+const { content, result, tone = "default" } = Astro.props;
+const headingId = `${content.id}-title`;
+const hasProducts = result.status === "ok" && result.data.products.length > 0;
+---
+
+{
+  (result.status === "error" || hasProducts) && (
+    <Section labelledby={headingId} tone={tone}>
+      <div class="flex flex-col gap-10">
+        <SectionHeading
+          id={headingId}
+          eyebrow={content.eyebrow}
+          title={content.title}
+          description={content.description}
+          cta={result.status === "ok" ? content.cta : null}
+        />
+        {result.status === "error" ? (
+          <SectionError title={`We couldn't load “${content.title}”`} error={result.error} />
+        ) : (
+          <ProductGrid products={result.data.products} columns={4} />
+        )}
+      </div>
+    </Section>
+  )
+}

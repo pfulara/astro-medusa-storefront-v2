@@ -1,0 +1,18 @@
+---
+import ErrorState from "@/components/ui/ErrorState.astro";
+import type { StoreErrorCode } from "@/lib/store/errors";
+
+/**
+ * Explicit error state of a homepage fragment. Shows a safe message
+ * and an error code — never technical details or substitute data.
+ */
+interface Props {
+  title: string;
+  error: { code: StoreErrorCode; message: string };
+  headingLevel?: 2 | 3 | 4;
+}
+
+const { title, error, headingLevel = 3 } = Astro.props;
+---
+
+<ErrorState title={title} description={error.message} details={`Error code: ${error.code}`} headingLevel={headingLevel} />

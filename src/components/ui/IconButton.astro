@@ -1,0 +1,40 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import Icon from "./Icon.astro";
+import type { IconName } from "./icons";
+import {
+  buttonBase,
+  iconButtonSizes,
+  iconButtonVariants,
+  type ButtonSize,
+  type IconButtonVariant,
+} from "./styles";
+
+interface Props extends Omit<HTMLAttributes<"button">, "class" | "aria-label"> {
+  /** Accessible button name (required — the button has no visible text). */
+  label: string;
+  icon: IconName;
+  variant?: IconButtonVariant;
+  size?: ButtonSize;
+  class?: string;
+}
+
+const {
+  label,
+  icon,
+  variant = "ghost",
+  size = "md",
+  type = "button",
+  class: className,
+  ...rest
+} = Astro.props;
+---
+
+<button
+  type={type}
+  aria-label={label}
+  class:list={[buttonBase, "px-0", iconButtonVariants[variant], iconButtonSizes[size], className]}
+  {...rest}
+>
+  <Icon name={icon} size={size === "sm" ? 18 : 22} />
+</button>

@@ -1,0 +1,73 @@
+---
+/**
+ * Customer profile (stage 17): first name, last name, phone. The Medusa Store API
+ * does not allow changing the email — we show it read-only. POST → Redirect → GET.
+ */
+import FormAlert from "@/components/account/FormAlert.astro";
+import Button from "@/components/ui/Button.astro";
+import ErrorState from "@/components/ui/ErrorState.astro";
+import Input from "@/components/ui/Input.astro";
+import { loadAccount, requireCustomer } from "@/lib/account/guard";
+import { FIELD_MAX_LENGTH } from "@/lib/store/checkout/details";
+import { formText, validateProfile, type FieldErrors, type ProfileField } from "@/lib/store/customer/validation";
+import { getCustomer, updateProfile } from "@/lib/store/services/customer";
+import AccountLayout from "@/layouts/AccountLayout.astro";
+
+export const prerender = false;
+
+const gate = requireCustomer(Astro);
+if (!gate.ok) return gate.response;
+
+let errors: FieldErrors<ProfileField> = {};
+let submitted: Record<ProfileField, string> | null = null;
+let saveError: string | null = null;
+
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  submitted = { firstName: formText(form, "firstName"), lastName: formText(form, "lastName"), phone: formText(form, "phone") };
+  const validation = validateProfile(form);
+  if (!validation.ok) {
+    Astro.response.status = 400;
+    errors = validation.errors;
+  } else {
+    const saved = await loadAccount(Astro, "profile update", () => updateProfile(gate.token, validation.value));
+    if (saved.status === "redirect") return saved.response;
+    if (saved.status === "ok") return Astro.redirect("/account/profile?saved=1", 303);
+    Astro.response.status = 502;
+    saveError = saved.error.message;
+  }
+}
+
+const result = await loadAccount(Astro, "profile", () => getCustomer(gate.token));
+if (result.status === "redirect") return result.response;
+if (result.status === "error") Astro.response.status = 502;
+
+const values =
+  submitted ??
+  (result.status === "ok"
+    ? { firstName: result.data.firstName ?? "", lastName: result.data.lastName ?? "", phone: result.data.phone ?? "" }
+    : { firstName: "", lastName: "", phone: "" });
+const saved = Astro.request.method === "GET" && Astro.url.searchParams.has("saved");
+---
+
+<AccountLayout title="Profile" trail={[{ label: "Profile" }]}>
+  {
+    result.status === "error" ? (
+      <ErrorState title="We couldn't load your profile" description={result.error.message} />
+    ) : (
+      <div class="flex max-w-xl flex-col gap-6">
+        {saved && <FormAlert tone="success">Your profile has been saved.</FormAlert>}
+        {saveError && <FormAlert tone="error">{saveError}</FormAlert>}
+        <form method="post" novalidate class="flex flex-col gap-5" aria-label="Profile">
+          <Input id="profile-email" label="Email" type="email" value={result.data.email} readonly hint="Your email can't be changed here." />
+          <div class="grid gap-5 sm:grid-cols-2">
+            <Input id="profile-first-name" name="firstName" label="First name" autocomplete="given-name" required maxlength={FIELD_MAX_LENGTH.firstName} value={values.firstName} error={errors.firstName} />
+            <Input id="profile-last-name" name="lastName" label="Last name" autocomplete="family-name" required maxlength={FIELD_MAX_LENGTH.lastName} value={values.lastName} error={errors.lastName} />
+          </div>
+          <Input id="profile-phone" name="phone" type="tel" inputmode="tel" label="Phone (optional)" autocomplete="tel" maxlength={FIELD_MAX_LENGTH.phone} value={values.phone} error={errors.phone} />
+          <Button type="submit" class="self-start">Save profile</Button>
+        </form>
+      </div>
+    )
+  }
+</AccountLayout>

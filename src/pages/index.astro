@@ -1,0 +1,99 @@
+---
+/**
+ * FORME home page. All data comes from the `getHomepage()` service
+ * (Store Data Layer) — the page does not know the data source (mock / Medusa).
+ */
+import AnnouncementBar from "@/components/home/AnnouncementBar.astro";
+import CampaignSection from "@/components/home/CampaignSection.astro";
+import CategoryGrid from "@/components/home/CategoryGrid.astro";
+import EditorialSection from "@/components/home/EditorialSection.astro";
+import Hero from "@/components/home/Hero.astro";
+import ProductCollectionSection from "@/components/home/ProductCollectionSection.astro";
+import ReviewsSection from "@/components/home/ReviewsSection.astro";
+import SecondaryCampaigns from "@/components/home/SecondaryCampaigns.astro";
+import ErrorState from "@/components/ui/ErrorState.astro";
+import Section from "@/components/ui/Section.astro";
+import { siteDescription, siteLocale, siteName, siteTagline } from "@/config/site";
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { absoluteUrl, firstText, summarize, type JsonLd } from "@/lib/seo/core";
+import { getSocialImage } from "@/lib/seo/social-image";
+import { organizationJsonLd, websiteJsonLd } from "@/lib/seo/structured-data";
+import { httpStatusForStoreError } from "@/lib/store/errors";
+import { getHomepage } from "@/lib/store/services/homepage";
+
+// On-demand rendering: the mode (mock/medusa) is read from env at runtime, consistent with the catalog.
+export const prerender = false;
+
+const homepage = await getHomepage();
+if (homepage.status === "error") Astro.response.status = httpStatusForStoreError(homepage.error.code);
+const view = homepage.status === "ok" ? homepage.data : null;
+const announcement = view?.announcement.status === "ok" ? view.announcement.data : null;
+
+// SEO from the home page content (hero) — in both modes from the merchandising layer.
+const homeUrl = absoluteUrl("/", Astro.site);
+const description = summarize(firstText(view?.hero.description) ?? siteDescription);
+const ogImage = view
+  ? await getSocialImage({ url: view.hero.imageUrl, alt: view.hero.title }, Astro.site, { maxWidth: 1200 })
+  : null;
+const jsonLd: JsonLd[] = homeUrl
+  ? [
+      organizationJsonLd({ name: siteName, url: homeUrl, description: siteDescription }),
+      websiteJsonLd({
+        name: siteName,
+        url: homeUrl,
+        inLanguage: siteLocale,
+        // `{search_term_string}` must stay unencoded — it is a schema.org template.
+        searchUrl: `${absoluteUrl("/explore", Astro.site)}?q={search_term_string}`,
+      }),
+    ]
+  : [];
+---
+
+<BaseLayout
+  title={`${siteName} — ${siteTagline}`}
+  brandTitle={false}
+  description={description}
+  noindex={homepage.status === "error"}
+  canonical={homeUrl}
+  ogImage={ogImage}
+  jsonLd={jsonLd}
+>
+  {announcement && <AnnouncementBar slot="announcement" promotion={announcement} />}
+
+  {
+    homepage.status === "error" && (
+      <Section labelledby="homepage-error-title">
+        <h1 id="homepage-error-title" class="sr-only">
+          {siteName}
+        </h1>
+        <ErrorState
+          title="We can't load the store right now"
+          description={homepage.error.message}
+          details={`Error code: ${homepage.error.code}`}
+        />
+      </Section>
+    )
+  }
+
+  {
+    view && (
+      <>
+        <Hero hero={view.hero} />
+        <CategoryGrid result={view.categories} />
+        {view.sections.map((section) => {
+          switch (section.type) {
+            case "product_collection":
+            case "latest":
+              return <ProductCollectionSection content={section.content} result={section.result} />;
+            case "campaign":
+              return <CampaignSection id={section.content.id} result={section.result} />;
+            case "editorial":
+              return <EditorialSection content={section.content} />;
+          }
+        })}
+        <SecondaryCampaigns result={view.secondaryCampaigns} />
+        <ReviewsSection result={view.reviews} />
+      </>
+    )
+  }
+</BaseLayout>

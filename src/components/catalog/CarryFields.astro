@@ -1,0 +1,19 @@
+---
+import { catalogParamEntries, type CatalogParamName, type CatalogUrlState } from "@/lib/catalog/url-state";
+
+/**
+ * Hidden fields with parameters the form does not edit — without JS a plain
+ * GET form uses them to preserve the rest of the catalog state. The catalog script
+ * ignores them (`data-carry`) and builds the URL from the current address.
+ */
+interface Props {
+  state: CatalogUrlState;
+  /** Parameters edited by the form (not carried over). */
+  owns: readonly CatalogParamName[];
+}
+
+const { state, owns } = Astro.props;
+const entries = catalogParamEntries(state, [...owns, "page"]);
+---
+
+{entries.map(([name, value]) => <input type="hidden" name={name} value={value} data-carry />)}

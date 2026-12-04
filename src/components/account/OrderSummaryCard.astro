@@ -1,0 +1,36 @@
+---
+import { siteLocale } from "@/config/site";
+import Icon from "@/components/ui/Icon.astro";
+import { formatOrderDate, itemCountLabel } from "@/lib/account/view";
+import { formatMoney } from "@/lib/store/money";
+import type { CustomerOrderSummary } from "@/lib/store/types";
+import OrderStatusBadge from "./OrderStatusBadge.astro";
+
+/** Order list row — the whole row is a link to the details. */
+interface Props {
+  order: CustomerOrderSummary;
+  headingLevel?: 2 | 3;
+}
+
+const { order, headingLevel = 2 } = Astro.props;
+const Heading = `h${headingLevel}` as const;
+---
+
+<article class="relative flex items-center gap-4 rounded-lg border border-border bg-surface p-4 transition-colors hover:border-fg sm:p-5">
+  <div class="flex min-w-0 flex-1 flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-6">
+    <div class="flex min-w-0 flex-col gap-0.5 sm:w-44">
+      <Heading class="text-body font-semibold">
+        <a href={`/account/orders/${encodeURIComponent(order.id)}`} class="no-underline after:absolute after:inset-0 after:content-['']">
+          Order {order.displayId}
+        </a>
+      </Heading>
+      <p class="text-caption text-fg-muted"><time datetime={order.createdAt}>{formatOrderDate(order.createdAt, siteLocale)}</time></p>
+    </div>
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+      <OrderStatusBadge order={order} />
+      <span class="text-body-sm text-fg-muted">{itemCountLabel(order.itemCount)}</span>
+    </div>
+  </div>
+  <p class="text-body font-semibold tabular-nums">{formatMoney(order.total, siteLocale)}</p>
+  <Icon name="chevron-right" size={18} class="shrink-0 text-fg-muted" />
+</article>

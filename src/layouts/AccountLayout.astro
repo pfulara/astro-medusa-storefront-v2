@@ -1,0 +1,37 @@
+---
+import AccountNav from "@/components/account/AccountNav.astro";
+import PageHeader from "@/components/layout/PageHeader.astro";
+import type { BreadcrumbItem } from "@/components/layout/Breadcrumb.astro";
+import Section from "@/components/ui/Section.astro";
+import BaseLayout from "./BaseLayout.astro";
+
+/**
+ * Layout of the customer area pages (stage 17). Account pages are private:
+ * `noindex` (here) and `Cache-Control: private, no-store` (guard in the page).
+ *
+ * The header intentionally has no subtitle: it has the same height on every tab, so
+ * navigation and content do not shift when switching between tabs.
+ */
+interface Props {
+  title: string;
+  /** Breadcrumbs after “Account” (e.g. Orders → #1024); empty — the account overview page. */
+  trail?: readonly BreadcrumbItem[];
+}
+
+const { title, trail = [] } = Astro.props;
+const home: BreadcrumbItem = { label: "Home", href: "/" };
+const breadcrumb: BreadcrumbItem[] =
+  trail.length === 0 ? [home, { label: "Account" }] : [home, { label: "Account", href: "/account" }, ...trail];
+---
+
+<BaseLayout title={title} noindex>
+  <PageHeader title={title} breadcrumb={breadcrumb} />
+  <Section spacing="compact">
+    <div class="grid gap-8 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-12">
+      <AccountNav currentPath={Astro.url.pathname} />
+      <div class="min-w-0">
+        <slot />
+      </div>
+    </div>
+  </Section>
+</BaseLayout>

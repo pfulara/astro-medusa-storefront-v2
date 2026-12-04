@@ -1,0 +1,93 @@
+---
+/**
+ * Catalog / Explore. Rendered on demand: state (filters, sorting, page)
+ * comes from query parameters and is processed on the server by the
+ * Store Data Layer. Parameters: see src/lib/catalog/url-state.ts.
+ *
+ * Explore narrowed to a single category (`?category=…`) is a category page:
+ * the heading, description and SEO metadata come from the category data.
+ */
+import CatalogView from "@/components/catalog/CatalogView.astro";
+import NotFound from "@/components/layout/NotFound.astro";
+import PageHeader from "@/components/layout/PageHeader.astro";
+import ErrorState from "@/components/ui/ErrorState.astro";
+import Section from "@/components/ui/Section.astro";
+import { siteName } from "@/config/site";
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { loadCatalogPage } from "@/lib/catalog/catalog-page";
+import { getCatalogPageSeo } from "@/lib/seo/catalog-page";
+import { httpStatusForStoreError } from "@/lib/store/errors";
+import { getCategoryHref } from "@/lib/store/product";
+
+export const prerender = false;
+
+const data = await loadCatalogPage({ url: Astro.url });
+if (data.status === "redirect") return Astro.redirect(data.location, 302);
+// `not_found` applies only to collections; handled for type completeness.
+if (data.status === "not_found") Astro.response.status = 404;
+if (data.status === "error") Astro.response.status = httpStatusForStoreError(data.error.code);
+
+const category = data.status === "ok" ? data.category : null;
+const exploreDescription = `Every ${siteName} style in one place. Filter by category, size, colour and availability.`;
+const title = category?.name ?? "Explore";
+const description = category ? (category.description ?? undefined) : exploreDescription;
+const breadcrumb = [
+  { label: "Home", href: "/" },
+  { label: "Explore", href: "/explore" },
+  ...(category ? [{ label: category.name, href: getCategoryHref(category) }] : []),
+];
+
+const seo =
+  data.status === "ok"
+    ? await getCatalogPageSeo({
+        data,
+        basePath: "/explore",
+        site: Astro.site,
+        name: title,
+        description: category ? category.description : exploreDescription,
+        seo: category?.seo,
+        fallbackDescription: category
+          ? `Shop ${category.name} at ${siteName} — ${data.result.count} ${data.result.count === 1 ? "style" : "styles"} to explore.`
+          : exploreDescription,
+        image: category?.image,
+        breadcrumb,
+      })
+    : null;
+---
+
+<BaseLayout
+  title={seo?.title ?? title}
+  description={seo?.description ?? exploreDescription}
+  noindex={seo ? seo.noindex : true}
+  canonical={seo?.canonical}
+  prev={seo?.prev}
+  next={seo?.next}
+  ogImage={seo?.ogImage}
+  jsonLd={seo?.jsonLd}
+>
+  {
+    data.status === "not_found" ? (
+      <NotFound />
+    ) : (
+      <>
+        <PageHeader
+          eyebrow={category ? "Category" : "Shop all"}
+          title={title}
+          description={description}
+          breadcrumb={breadcrumb.map((item, index) => (index === breadcrumb.length - 1 ? { label: item.label } : item))}
+        />
+        {data.status === "ok" ? (
+          <CatalogView basePath="/explore" data={data} />
+        ) : (
+          <Section spacing="compact">
+            <ErrorState
+              title="We can't load the catalogue right now"
+              description={data.error.message}
+              details={`Error code: ${data.error.code}`}
+            />
+          </Section>
+        )}
+      </>
+    )
+  }
+</BaseLayout>

@@ -1,0 +1,83 @@
+---
+import Button from "@/components/ui/Button.astro";
+import Container from "@/components/ui/Container.astro";
+import Drawer from "@/components/ui/Drawer.astro";
+import Icon from "@/components/ui/Icon.astro";
+import type { CatalogPageData } from "@/lib/catalog/catalog-page";
+import { countActiveFilters } from "@/lib/catalog/url-state";
+import CatalogFilters from "./CatalogFilters.astro";
+import CatalogResults from "./CatalogResults.astro";
+import SearchForm from "./SearchForm.astro";
+import SortControl from "./SortControl.astro";
+
+/**
+ * Catalog view shared by /explore and /collections/[handle].
+ * Works without JS (GET forms + links); the `catalog.ts` script adds
+ * result updates without a reload and browser history handling.
+ */
+interface Props {
+  basePath: string;
+  data: Extract<CatalogPageData, { status: "ok" }>;
+  searchScopeLabel?: string;
+}
+
+const { basePath, data, searchScopeLabel } = Astro.props;
+const { state, result, totalPages, pageSize } = data;
+const activeCount = countActiveFilters(state) - (state.q ? 1 : 0);
+const drawerId = "catalog-filters";
+---
+
+<div data-catalog class="pb-section">
+  <Container class="pt-8 lg:pt-10">
+    <div class="grid gap-8 lg:grid-cols-4 lg:gap-12">
+      <aside aria-label="Filters" class="hidden lg:sticky lg:top-header lg:block lg:self-start lg:pt-2">
+        <CatalogFilters idPrefix="filters-desktop" basePath={basePath} state={state} facets={result.facets} />
+      </aside>
+
+      <div class="flex min-w-0 flex-col gap-6 lg:col-span-3">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div class="sm:flex-1">
+            <SearchForm basePath={basePath} state={state} scopeLabel={searchScopeLabel} />
+          </div>
+          <div class="flex items-center justify-between gap-3">
+            <Button
+              variant="outline"
+              class="lg:hidden"
+              data-drawer-open={drawerId}
+              aria-controls={drawerId}
+              aria-haspopup="dialog"
+              aria-expanded="false"
+            >
+              <Icon name="menu" size={18} />
+              Filters
+              <span data-sync id="catalog-filter-count" class="tabular-nums">{activeCount > 0 ? `(${activeCount})` : ""}</span>
+            </Button>
+            <SortControl basePath={basePath} state={state} />
+          </div>
+        </div>
+
+        <CatalogResults basePath={basePath} state={state} result={result} totalPages={totalPages} pageSize={pageSize} />
+      </div>
+    </div>
+  </Container>
+
+  <Drawer id={drawerId} title="Filters" side="left">
+    <CatalogFilters idPrefix="filters-mobile" basePath={basePath} state={state} facets={result.facets} />
+    <div slot="footer" class="flex gap-3">
+      <Button variant="secondary" fullWidth data-drawer-close>
+        <span data-sync id="catalog-drawer-results">
+          Show {result.count} {result.count === 1 ? "result" : "results"}
+        </span>
+      </Button>
+    </div>
+  </Drawer>
+
+  <!-- Announcement region outside the swapped fragment — screen readers hear the new result count. -->
+  <p class="sr-only" aria-live="polite" aria-atomic="true" data-catalog-status></p>
+</div>
+
+<script>
+  import { initCatalog } from "./catalog";
+
+  initCatalog();
+</script>

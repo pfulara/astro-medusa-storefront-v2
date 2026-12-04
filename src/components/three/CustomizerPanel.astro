@@ -1,0 +1,64 @@
+---
+import Button from "@/components/ui/Button.astro";
+import { specFromConfig, type CustomizerConfig } from "@/lib/product/customizer";
+import { startDesign } from "@/lib/three/design-state";
+import CustomizerControls from "./CustomizerControls.astro";
+import { customizerPanelId } from "./customizer-ids";
+
+/**
+ * Customizer panel. Desktop: replaces the product info in the purchase
+ * column (sticky), and the 3D viewer stays visible next to it — no scrolling to
+ * the controls below the model. Mobile: a bottom sheet over the page, with the viewer above it
+ * (`[data-customizing]` on the page container shrinks the viewer).
+ *
+ * The panel is not modal: the model next to it stays interactive. Opening
+ * and closing (`[data-customizer-open]` buttons, “Done”, Esc, returning to
+ * photos) is handled by `product-media.ts`; design state — by `sneaker-customizer.ts`.
+ */
+interface Props {
+  config: CustomizerConfig;
+  idPrefix: string;
+}
+
+const { config, idPrefix } = Astro.props;
+const spec = specFromConfig(config);
+const headingId = `${idPrefix}-customizer-title`;
+---
+
+{
+  spec.ok && (
+    <aside
+      id={customizerPanelId(idPrefix)}
+      data-customizer-panel
+      aria-labelledby={headingId}
+      hidden
+      class:list={[
+        "flex flex-col bg-surface",
+        "lg:max-h-panel lg:rounded-lg lg:border lg:border-border",
+        "max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-(--z-overlay) max-lg:h-sheet max-lg:rounded-t-xl max-lg:shadow-overlay",
+      ]}
+    >
+      <div class="flex items-center justify-between gap-4 border-b border-border px-5 py-4 sm:px-6">
+        <div class="flex min-w-0 flex-col">
+          <h2 id={headingId} tabindex="-1" data-customizer-heading class="text-h4 uppercase focus:outline-none">
+            Customize
+          </h2>
+          <p class="truncate text-caption text-fg-muted">{config.productTitle}</p>
+        </div>
+        <Button variant="primary" size="sm" data-customizer-close>
+          Done
+        </Button>
+      </div>
+      <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-6">
+        <CustomizerControls
+          spec={spec.spec}
+          design={startDesign(spec.spec, config.selectedColor)}
+          selectedColor={config.selectedColor}
+          soldOutColors={config.soldOutColors}
+          idPrefix={idPrefix}
+          headingId={headingId}
+        />
+      </div>
+    </aside>
+  )
+}

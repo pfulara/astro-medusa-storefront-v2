@@ -1,0 +1,25 @@
+---
+import Button from "@/components/ui/Button.astro";
+import Icon from "@/components/ui/Icon.astro";
+import Section from "@/components/ui/Section.astro";
+
+/**
+ * “Not found” content — shared by the static 404 page and by pages
+ * rendered on demand that return a 404 status (e.g. an unknown collection).
+ */
+---
+
+<Section container="prose" class="py-section">
+  <div class="flex flex-col items-start gap-6">
+    <p class="font-display text-wordmark text-border-strong" aria-hidden="true">404</p>
+    <h1 class="text-h1 uppercase">This page took a different path.</h1>
+    <p class="text-lead text-fg-muted">We couldn't find what you were looking for. It may have moved or not exist yet.</p>
+    <div class="flex flex-wrap gap-3">
+      <Button href="/explore" size="lg" class="group">
+        Explore the range
+        <Icon name="arrow-right" size={18} class="transition-transform group-hover:translate-x-1" />
+      </Button>
+      <Button href="/" variant="outline" size="lg">Back to home</Button>
+    </div>
+  </div>
+</Section>

@@ -1,0 +1,59 @@
+{
+  "promotions": [
+    {
+      "id": "promo_welcome",
+      "handle": "welcome-offer",
+      "type": "announcement",
+      "title": "A better first step",
+      "label": "WELCOME OFFER",
+      "description": "Get 10% off your first order with code FIRSTSTEP10.",
+      "code": "FIRSTSTEP10",
+      "display_discount": "10% off",
+      "status": "active",
+      "placement": "sitewide_announcement",
+      "starts_at": "2026-12-01T00:00:00.000Z",
+      "ends_at": "2027-01-31T23:59:59.000Z",
+      "cta_label": "Explore the collection",
+      "cta_href": "/collections/everyday-essentials"
+    },
+    {
+      "id": "promo_winter_edit",
+      "handle": "winter-edit",
+      "type": "campaign",
+      "title": "The Winter Edit",
+      "label": "SEASONAL EDIT",
+      "description": "Built for cold mornings, long walks and everything in between.",
+      "display_badge": "Selected styles",
+      "status": "active",
+      "placement": "homepage_hero",
+      "image": "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=1400&q=85",
+      "cta_label": "Shop the edit",
+      "cta_href": "/collections/trail-series",
+      "product_ids": [
+        "prod_terra_trail",
+        "prod_summit_ridge",
+        "prod_night_shift"
+      ],
+      "starts_at": "2026-12-01T00:00:00.000Z",
+      "ends_at": "2027-02-28T23:59:59.000Z"
+    },
+    {
+      "id": "promo_last_sizes",
+      "handle": "last-sizes",
+      "type": "campaign",
+      "title": "Last sizes",
+      "label": "LIMITED AVAILABILITY",
+      "description": "A few sizes left in selected styles. Find your pair before they're gone.",
+      "display_badge": "Limited sizes",
+      "status": "active",
+      "placement": "homepage_secondary",
+      "cta_label": "Shop available styles",
+      "cta_href": "/explore?availability=in-stock",
+      "product_ids": [
+        "prod_form_low",
+        "prod_retro_wave"
+      ]
+    }
+  ],
+  "count": 3
+}

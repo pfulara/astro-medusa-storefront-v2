@@ -1,0 +1,39 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import FieldMessages from "./FieldMessages.astro";
+import { describedBy } from "./styles";
+
+interface Props extends Omit<HTMLAttributes<"input">, "class" | "id" | "type"> {
+  id: string;
+  label: string;
+  /** Additional description below the label (linked via aria-describedby). */
+  description?: string;
+  error?: string;
+  class?: string;
+}
+
+const { id, label, description, error, class: className, ...rest } = Astro.props;
+---
+
+<div class:list={["flex flex-col gap-1.5", className]}>
+  <div class="flex items-start gap-3">
+    <!-- Native checkbox styled via accent-color — keeps accessibility and system states. -->
+    <input
+      id={id}
+      type="checkbox"
+      aria-invalid={error ? "true" : undefined}
+      aria-describedby={describedBy(id, description, error)}
+      class="peer mt-0.5 size-5 shrink-0 cursor-pointer accent-fg disabled:cursor-not-allowed"
+      {...rest}
+    />
+    <label
+      for={id}
+      class="cursor-pointer text-body-sm text-fg peer-disabled:cursor-not-allowed peer-disabled:text-fg-muted"
+    >
+      {label}
+    </label>
+  </div>
+  <div class="pl-8">
+    <FieldMessages id={id} hint={description} error={error} />
+  </div>
+</div>

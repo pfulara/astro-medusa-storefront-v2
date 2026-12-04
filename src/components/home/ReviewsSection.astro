@@ -1,0 +1,62 @@
+---
+import Rating from "@/components/product/Rating.astro";
+import Section from "@/components/ui/Section.astro";
+import { siteLocale } from "@/config/site";
+import { getProductHref } from "@/lib/store/product";
+import type { ReviewView } from "@/lib/store/services/homepage";
+import type { LoadResult } from "@/lib/store/services/result";
+import SectionError from "./SectionError.astro";
+import SectionHeading from "./SectionHeading.astro";
+
+/** Customer reviews. No reviews → the section is not rendered. */
+interface Props {
+  result: LoadResult<ReviewView[]>;
+}
+
+const { result } = Astro.props;
+const headingId = "reviews-title";
+const dateFormat = new Intl.DateTimeFormat(siteLocale, { dateStyle: "medium", timeZone: "UTC" });
+const hasReviews = result.status === "ok" && result.data.length > 0;
+---
+
+{
+  (result.status === "error" || hasReviews) && (
+    <Section labelledby={headingId} tone="surface">
+      <div class="flex flex-col gap-10">
+        <SectionHeading id={headingId} eyebrow="Reviews" title="Worn in, signed off" />
+        {result.status === "error" ? (
+          <SectionError title="We couldn't load reviews" error={result.error} />
+        ) : (
+          <ul class="grid gap-4 md:grid-cols-3 md:gap-6">
+            {result.data.map(({ review, product }) => (
+              <li class="reveal">
+                <figure class="flex h-full flex-col gap-5 rounded-lg border border-border bg-bg p-6 sm:p-8">
+                  <Rating rating={review.rating} />
+                  <blockquote class="flex flex-1 flex-col gap-3">
+                    {review.title && <p class="text-h4">“{review.title}”</p>}
+                    <p class="text-body text-fg-muted">{review.content}</p>
+                  </blockquote>
+                  <figcaption class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t border-border pt-4 text-body-sm">
+                    <span class="font-semibold">{review.author}</span>
+                    <span class="text-fg-muted">
+                      {product && (
+                        <>
+                          on{" "}
+                          <a href={getProductHref(product)} class="font-medium text-fg underline-offset-4 hover:underline">
+                            {product.title}
+                          </a>
+                          {" · "}
+                        </>
+                      )}
+                      <time datetime={review.createdAt}>{dateFormat.format(new Date(review.createdAt))}</time>
+                    </span>
+                  </figcaption>
+                </figure>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </Section>
+  )
+}

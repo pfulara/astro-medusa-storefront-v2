@@ -1,0 +1,75 @@
+{
+  "collections": [
+    {
+      "id": "pcol_new_arrivals",
+      "title": "New Arrivals",
+      "handle": "new-arrivals",
+      "created_at": "2026-12-01T10:00:00.000Z",
+      "updated_at": "2026-12-01T10:00:00.000Z",
+      "metadata": {
+        "description": "Fresh silhouettes and the latest FORME releases.",
+        "product_ids": [
+          "prod_urban_runner",
+          "prod_cloud_pace",
+          "prod_terra_trail",
+          "prod_studio_01",
+          "prod_velocity_knit",
+          "prod_night_shift",
+          "prod_daybreak"
+        ]
+      }
+    },
+    {
+      "id": "pcol_everyday",
+      "title": "Everyday Essentials",
+      "handle": "everyday-essentials",
+      "created_at": "2026-12-01T10:00:00.000Z",
+      "updated_at": "2026-12-01T10:00:00.000Z",
+      "metadata": {
+        "description": "Easy-to-wear sneakers made for your everyday rotation.",
+        "product_ids": [
+          "prod_urban_runner",
+          "prod_court_classic",
+          "prod_studio_01",
+          "prod_form_low",
+          "prod_retro_wave",
+          "prod_daybreak"
+        ]
+      }
+    },
+    {
+      "id": "pcol_best_sellers",
+      "title": "Best Sellers",
+      "handle": "best-sellers",
+      "created_at": "2026-12-01T10:00:00.000Z",
+      "updated_at": "2026-12-01T10:00:00.000Z",
+      "metadata": {
+        "description": "The FORME styles customers keep coming back to.",
+        "product_ids": [
+          "prod_urban_runner",
+          "prod_cloud_pace",
+          "prod_court_classic",
+          "prod_velocity_knit",
+          "prod_pace_pro"
+        ]
+      }
+    },
+    {
+      "id": "pcol_trail_series",
+      "title": "Trail Series",
+      "handle": "trail-series",
+      "created_at": "2026-12-01T10:00:00.000Z",
+      "updated_at": "2026-12-01T10:00:00.000Z",
+      "metadata": {
+        "description": "Explore further with trail-inspired silhouettes.",
+        "product_ids": [
+          "prod_terra_trail",
+          "prod_summit_ridge"
+        ]
+      }
+    }
+  ],
+  "count": 4,
+  "offset": 0,
+  "limit": 100
+}

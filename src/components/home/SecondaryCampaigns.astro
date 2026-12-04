@@ -1,0 +1,60 @@
+---
+import ProductGrid from "@/components/product/ProductGrid.astro";
+import Badge from "@/components/ui/Badge.astro";
+import Button from "@/components/ui/Button.astro";
+import Section from "@/components/ui/Section.astro";
+import type { CampaignView } from "@/lib/store/services/homepage";
+import type { LoadResult } from "@/lib/store/services/result";
+import SectionError from "./SectionError.astro";
+
+/** Secondary campaigns (placement `homepage_secondary`, e.g. "Last sizes"). */
+interface Props {
+  result: LoadResult<CampaignView[]>;
+}
+
+const { result } = Astro.props;
+---
+
+{
+  result.status === "error" && (
+    <Section labelledby="secondary-campaigns-title" spacing="compact">
+      <h2 id="secondary-campaigns-title" class="sr-only">
+        Featured offers
+      </h2>
+      <SectionError title="We couldn't load featured offers" error={result.error} />
+    </Section>
+  )
+}
+
+{
+  result.status === "ok" &&
+    result.data.map(({ promotion, products }) => {
+      const headingId = `${promotion.handle}-title`;
+      return (
+        <Section labelledby={headingId} spacing="compact">
+          <div class="grid gap-10 rounded-xl border border-border-strong bg-surface p-6 sm:p-10 lg:grid-cols-5 lg:items-center lg:gap-14">
+            <div class="reveal flex flex-col items-start gap-5 lg:col-span-2">
+              <div class="flex flex-wrap items-center gap-3">
+                {promotion.label && (
+                  <p class="text-caption font-semibold tracking-eyebrow text-fg-muted uppercase">{promotion.label}</p>
+                )}
+                {promotion.displayBadge && <Badge variant="danger">{promotion.displayBadge}</Badge>}
+              </div>
+              <h2 id={headingId} class="text-h2 uppercase">
+                {promotion.title}
+              </h2>
+              {promotion.description && <p class="text-lead text-fg-muted">{promotion.description}</p>}
+              {promotion.cta && (
+                <Button href={promotion.cta.href} variant="secondary" class="mt-2">
+                  {promotion.cta.label}
+                </Button>
+              )}
+            </div>
+            {products.length > 0 && (
+              <ProductGrid products={products} columns={2} class="lg:col-span-3" />
+            )}
+          </div>
+        </Section>
+      );
+    })
+}

@@ -1,0 +1,601 @@
+---
+/**
+ * Internal style guide / component showcase. Not linked in the navigation
+ * and has `noindex`. Works without a backend — it presents only the design system.
+ */
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import Breadcrumb from "@/components/layout/Breadcrumb.astro";
+import Header from "@/components/layout/Header.astro";
+import PageHeader from "@/components/layout/PageHeader.astro";
+import Badge from "@/components/ui/Badge.astro";
+import Button from "@/components/ui/Button.astro";
+import Checkbox from "@/components/ui/Checkbox.astro";
+import Drawer from "@/components/ui/Drawer.astro";
+import EmptyState from "@/components/ui/EmptyState.astro";
+import ErrorState from "@/components/ui/ErrorState.astro";
+import Fieldset from "@/components/ui/Fieldset.astro";
+import Icon from "@/components/ui/Icon.astro";
+import IconButton from "@/components/ui/IconButton.astro";
+import Input from "@/components/ui/Input.astro";
+import Radio from "@/components/ui/Radio.astro";
+import Section from "@/components/ui/Section.astro";
+import Select from "@/components/ui/Select.astro";
+import Skeleton from "@/components/ui/Skeleton.astro";
+import Spinner from "@/components/ui/Spinner.astro";
+import Textarea from "@/components/ui/Textarea.astro";
+import { icons, type IconName } from "@/components/ui/icons";
+import type { ButtonSize, ButtonVariant } from "@/components/ui/styles";
+
+const colors = [
+  { token: "bg", className: "bg-bg", usage: "Page background" },
+  { token: "surface", className: "bg-surface", usage: "Cards, fields, panels" },
+  { token: "surface-muted", className: "bg-surface-muted", usage: "Section backgrounds, hover, skeleton" },
+  { token: "fg", className: "bg-fg", usage: "Primary text" },
+  { token: "fg-muted", className: "bg-fg-muted", usage: "Secondary text" },
+  { token: "border", className: "bg-border", usage: "Separators" },
+  { token: "border-strong", className: "bg-border-strong", usage: "Control borders" },
+  { token: "accent", className: "bg-accent", usage: "Primary CTA, highlights" },
+  { token: "accent-hover", className: "bg-accent-hover", usage: "Accent hover" },
+  { token: "inverse", className: "bg-inverse", usage: "Dark surfaces" },
+  { token: "danger", className: "bg-danger", usage: "Errors" },
+  { token: "success", className: "bg-success", usage: "Confirmations" },
+] as const;
+
+const typeScale = [
+  { token: "display", className: "text-display", sample: "Step forward" },
+  { token: "h1", className: "text-h1", sample: "Page heading" },
+  { token: "h2", className: "text-h2", sample: "Section heading" },
+  { token: "h3", className: "text-h3", sample: "Block heading" },
+  { token: "h4", className: "text-h4", sample: "Product card title" },
+  { token: "lead", className: "text-lead", sample: "Section introduction, slightly larger than body text." },
+  { token: "body", className: "text-body", sample: "Body text — the quick brown fox jumps over the lazy dog. $1,299.00" },
+  { token: "body-sm", className: "text-body-sm", sample: "Smaller text — descriptions, labels, buttons." },
+  { token: "caption", className: "text-caption", sample: "Caption — hints and field messages." },
+] as const;
+
+const spacingScale = [1, 2, 3, 4, 6, 8, 12, 16] as const;
+const spacingClasses: Record<(typeof spacingScale)[number], string> = {
+  1: "w-1",
+  2: "w-2",
+  3: "w-3",
+  4: "w-4",
+  6: "w-6",
+  8: "w-8",
+  12: "w-12",
+  16: "w-16",
+};
+
+const radii = [
+  { token: "sm", className: "rounded-sm" },
+  { token: "md", className: "rounded-md" },
+  { token: "lg", className: "rounded-lg" },
+  { token: "xl", className: "rounded-xl" },
+  { token: "full", className: "rounded-full" },
+] as const;
+
+const shadows = [
+  { token: "sm", className: "shadow-sm" },
+  { token: "md", className: "shadow-md" },
+  { token: "lg", className: "shadow-lg" },
+  { token: "overlay", className: "shadow-overlay" },
+] as const;
+
+const breakpoints = [
+  { name: "base", min: "0", note: "mobile-first" },
+  { name: "sm", min: "40rem (640px)", note: "large phones" },
+  { name: "md", min: "48rem (768px)", note: "tablets, desktop navigation" },
+  { name: "lg", min: "64rem (1024px)", note: "laptops" },
+  { name: "xl", min: "80rem (1280px)", note: "desktop" },
+  { name: "2xl", min: "96rem (1536px)", note: "wide screens" },
+] as const;
+
+const buttonVariants: readonly ButtonVariant[] = ["primary", "secondary", "outline", "text"];
+const buttonSizes: readonly ButtonSize[] = ["sm", "md", "lg"];
+const iconNames = Object.keys(icons).filter((name): name is IconName => name in icons);
+
+const sizeOptions = [
+  { value: "40", label: "EU 40" },
+  { value: "41", label: "EU 41" },
+  { value: "42", label: "EU 42" },
+  { value: "43", label: "EU 43 — unavailable", disabled: true },
+] as const;
+
+const sections = [
+  { id: "colors", label: "Colors" },
+  { id: "typography", label: "Typography" },
+  { id: "space", label: "Space and shape" },
+  { id: "buttons", label: "Buttons" },
+  { id: "forms", label: "Forms" },
+  { id: "badges", label: "Badges and icons" },
+  { id: "states", label: "States" },
+  { id: "overlay", label: "Drawer" },
+  { id: "layout", label: "Layout" },
+] as const;
+---
+
+<BaseLayout title="Style guide" description="Internal design system overview." noindex lang="en">
+  <PageHeader
+    eyebrow="Internal · stage 02"
+    title="Style guide"
+    description="Tokens, typography and base components of Sneaker Store. The page works without a backend and is not linked in the navigation."
+    breadcrumb={[{ label: "Home", href: "/" }, { label: "Style guide" }]}
+  />
+
+  <nav aria-label="Style guide sections" class="border-b border-border">
+    <ul class="mx-auto flex max-w-content gap-x-6 gap-y-2 overflow-x-auto px-gutter py-4 text-body-sm font-semibold">
+      {
+        sections.map((section) => (
+          <li class="shrink-0">
+            <a href={`#${section.id}`} class="text-fg-muted no-underline hover:text-fg">
+              {section.label}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </nav>
+
+  <!-- COLORS -->
+  <Section id="colors" labelledby="colors-title">
+    <h2 id="colors-title" class="mb-2 text-h2">Colors</h2>
+    <p class="mb-8 max-w-prose text-fg-muted">
+      Semantic tokens only (classes such as <code>bg-surface</code>, <code>text-fg-muted</code>). The default
+      Tailwind palette is disabled. Text/background pair contrast meets WCAG AA — see the table in docs/technical-guide.md.
+    </p>
+    <ul class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+      {
+        colors.map((color) => (
+          <li class="overflow-hidden rounded-md border border-border bg-surface">
+            <div class:list={["h-20 border-b border-border", color.className]} />
+            <div class="flex flex-col gap-0.5 p-3">
+              <code class="text-body-sm font-semibold">{color.token}</code>
+              <span class="text-caption text-fg-muted">{color.usage}</span>
+            </div>
+          </li>
+        ))
+      }
+    </ul>
+  </Section>
+
+  <!-- TYPOGRAPHY -->
+  <Section id="typography" labelledby="typography-title" tone="surface">
+    <h2 id="typography-title" class="mb-2 text-h2">Typography</h2>
+    <p class="mb-8 max-w-prose text-fg-muted">
+      Archivo Variable (self-hosted through the Astro Fonts API, latin + latin-ext subsets). Heading sizes are fluid
+      (<code>clamp()</code>) and have line-height, weight and tracking assigned.
+    </p>
+    <dl class="flex flex-col divide-y divide-border">
+      {
+        typeScale.map((step) => (
+          <div class="grid gap-2 py-5 md:grid-cols-4 md:items-baseline md:gap-8">
+            <dt>
+              <code class="text-caption text-fg-muted">text-{step.token}</code>
+            </dt>
+            <dd class:list={[step.className, "min-w-0 break-words md:col-span-3"]}>{step.sample}</dd>
+          </div>
+        ))
+      }
+    </dl>
+    <div class="mt-10 grid gap-8 md:grid-cols-2">
+      <div class="flex flex-col gap-3">
+        <p class="text-caption font-semibold tracking-eyebrow text-fg-muted uppercase">Eyebrow · tracking-eyebrow</p>
+        <p class="text-body">
+          Text with an <a href="#typography">inline link</a>, <strong>bold</strong> and
+          <span class="tabular-nums">prices like $129.00</span>.
+        </p>
+      </div>
+      <div class="flex flex-wrap items-baseline gap-x-6 gap-y-2 text-h4">
+        <span class="font-light">Light</span>
+        <span class="font-normal">Regular</span>
+        <span class="font-semibold">Semibold</span>
+        <span class="font-extrabold">Extrabold</span>
+        <span class="font-black">Black</span>
+      </div>
+    </div>
+  </Section>
+
+  <!-- SPACE -->
+  <Section id="space" labelledby="space-title">
+    <h2 id="space-title" class="mb-8 text-h2">Space and shape</h2>
+    <div class="grid gap-12 lg:grid-cols-2">
+      <div class="flex flex-col gap-4">
+        <h3 class="text-h4">Spacing (bazowo 0.25rem)</h3>
+        <ul class="flex flex-col gap-2">
+          {
+            spacingScale.map((step) => (
+              <li class="flex items-center gap-4">
+                <code class="w-12 text-caption text-fg-muted">{step}</code>
+                <span class:list={["h-4 rounded-sm bg-accent", spacingClasses[step]]} />
+              </li>
+            ))
+          }
+        </ul>
+        <p class="text-body-sm text-fg-muted">
+          Semantic tokens: <code>px-gutter</code> (page margin), <code>py-section</code>,
+          <code>py-section-compact</code>, <code>h-header</code>.
+        </p>
+      </div>
+      <div class="flex flex-col gap-4">
+        <h3 class="text-h4">Containers</h3>
+        <ul class="flex flex-col gap-2 text-body-sm">
+          <li><code>max-w-prose</code> — 42rem: text and forms</li>
+          <li><code>max-w-drawer</code> — 26rem: side panel</li>
+          <li><code>max-w-content</code> — 80rem: main content</li>
+          <li><code>max-w-wide</code> — 96rem: editorial sections</li>
+        </ul>
+        <h3 class="mt-4 text-h4">Breakpoints</h3>
+        <p class="text-body-sm">
+          Active:
+          <strong class="inline sm:hidden">base</strong>
+          <strong class="hidden sm:inline md:hidden">sm</strong>
+          <strong class="hidden md:inline lg:hidden">md</strong>
+          <strong class="hidden lg:inline xl:hidden">lg</strong>
+          <strong class="hidden xl:inline 2xl:hidden">xl</strong>
+          <strong class="hidden 2xl:inline">2xl</strong>
+        </p>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-body-sm">
+            <thead class="text-fg-muted">
+              <tr class="border-b border-border">
+                <th scope="col" class="py-2 pr-4 font-semibold">Name</th>
+                <th scope="col" class="py-2 pr-4 font-semibold">From</th>
+                <th scope="col" class="py-2 font-semibold">Usage</th>
+              </tr>
+            </thead>
+            <tbody>
+              {
+                breakpoints.map((bp) => (
+                  <tr class="border-b border-border">
+                    <td class="py-2 pr-4">
+                      <code>{bp.name}</code>
+                    </td>
+                    <td class="py-2 pr-4 whitespace-nowrap">{bp.min}</td>
+                    <td class="py-2 text-fg-muted">{bp.note}</td>
+                  </tr>
+                ))
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="flex flex-col gap-4">
+        <h3 class="text-h4">Radii</h3>
+        <ul class="flex flex-wrap gap-4">
+          {
+            radii.map((radius) => (
+              <li class="flex flex-col items-center gap-2">
+                <span class:list={["size-16 border border-border-strong bg-surface-muted", radius.className]} />
+                <code class="text-caption text-fg-muted">{radius.token}</code>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+      <div class="flex flex-col gap-4">
+        <h3 class="text-h4">Shadows</h3>
+        <ul class="flex flex-wrap gap-6">
+          {
+            shadows.map((shadow) => (
+              <li class="flex flex-col items-center gap-3">
+                <span class:list={["size-20 rounded-md bg-surface", shadow.className]} />
+                <code class="text-caption text-fg-muted">{shadow.token}</code>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </div>
+  </Section>
+
+  <!-- BUTTONS -->
+  <Section id="buttons" labelledby="buttons-title" tone="surface">
+    <h2 id="buttons-title" class="mb-2 text-h2">Buttons</h2>
+    <p class="mb-8 max-w-prose text-fg-muted">
+      Variants × sizes plus disabled and loading states. With <code>href</code> the component renders a link. Check focus
+      with the Tab key.
+    </p>
+    <div class="flex flex-col gap-8">
+      {
+        buttonVariants.map((variant) => (
+          <div class="flex flex-col gap-3">
+            <h3 class="text-caption font-semibold tracking-eyebrow text-fg-muted uppercase">{variant}</h3>
+            <div class="flex flex-wrap items-center gap-3">
+              {buttonSizes.map((size) => (
+                <Button variant={variant} size={size}>
+                  Add to cart {size}
+                </Button>
+              ))}
+              <Button variant={variant} disabled>
+                Disabled
+              </Button>
+              <Button variant={variant} loading>
+                Loading
+              </Button>
+              <Button variant={variant} href="#buttons">
+                Link
+                <Icon name="arrow-right" size={18} />
+              </Button>
+            </div>
+          </div>
+        ))
+      }
+      <div class="flex flex-col gap-3">
+        <h3 class="text-caption font-semibold tracking-eyebrow text-fg-muted uppercase">
+          On a dark background (inverse, outline-inverse)
+        </h3>
+        <div class="flex flex-wrap items-center gap-3 rounded-lg bg-inverse p-6">
+          <Button variant="inverse">Shop the edit</Button>
+          <Button variant="outline-inverse">Explore the range</Button>
+          <Button variant="inverse" disabled>Disabled</Button>
+          <Badge variant="outline-inverse">Customizable in 3D</Badge>
+        </div>
+      </div>
+      <div class="flex flex-col gap-3">
+        <h3 class="text-caption font-semibold tracking-eyebrow text-fg-muted uppercase">Full width</h3>
+        <div class="max-w-prose">
+          <Button fullWidth size="lg">Go to summary</Button>
+        </div>
+      </div>
+      <div class="flex flex-col gap-3">
+        <h3 class="text-caption font-semibold tracking-eyebrow text-fg-muted uppercase">IconButton</h3>
+        <div class="flex flex-wrap items-center gap-3">
+          <IconButton label="Search" icon="search" />
+          <IconButton label="Cart" icon="bag" variant="outline" />
+          <IconButton label="Dalej" icon="arrow-right" variant="solid" />
+          <IconButton label="Decrease quantity" icon="minus" variant="outline" size="sm" />
+          <IconButton label="Increase quantity" icon="plus" variant="outline" size="sm" />
+          <IconButton label="Zamknij" icon="close" size="lg" />
+          <IconButton label="Unavailable" icon="plus" variant="outline" disabled />
+        </div>
+      </div>
+    </div>
+  </Section>
+
+  <!-- FORMS -->
+  <Section id="forms" labelledby="forms-title">
+    <h2 id="forms-title" class="mb-2 text-h2">Forms</h2>
+    <p class="mb-8 max-w-prose text-fg-muted">
+      Native controls with labels, hints and error messages linked through
+      <code>aria-describedby</code>. The form below is a preview only — it submits nothing.
+    </p>
+    <form class="grid gap-x-8 gap-y-6 md:grid-cols-2" action="#" onsubmit="return false" novalidate>
+      <Input id="sg-name" name="name" label="Full name" autocomplete="name" placeholder="John Smith" />
+      <Input
+        id="sg-email"
+        name="email"
+        type="email"
+        label="E-mail"
+        required
+        hint="We will send the demo summary to it."
+        autocomplete="email"
+      />
+      <Input
+        id="sg-postal"
+        name="postal"
+        label="Postal code"
+        value="1234"
+        error="Enter the code in the format 12345."
+        inputmode="numeric"
+      />
+      <Input id="sg-disabled" name="disabled" label="Country" value="Poland" disabled hint="Field disabled." />
+      <Select id="sg-size" name="size" label="Size" options={sizeOptions} placeholder="Select a size" required />
+      <Select
+        id="sg-size-error"
+        name="size-error"
+        label="Size (error)"
+        options={sizeOptions}
+        placeholder="Select a size"
+        error="Select a size before adding to cart."
+      />
+      <Textarea
+        id="sg-notes"
+        name="notes"
+        label="Delivery notes"
+        hint="Optional, max. 300 characters."
+        maxlength={300}
+        class="md:col-span-2"
+      />
+      <Fieldset id="sg-consents" legend="Consents" class="md:col-span-2">
+        <Checkbox id="sg-terms" name="terms" label="I accept the terms of the demo store" required />
+        <Checkbox
+          id="sg-newsletter"
+          name="newsletter"
+          label="I want to receive news updates"
+          description="You can unsubscribe at any time."
+          checked
+        />
+        <Checkbox
+          id="sg-error"
+          name="error"
+          label="I confirm this is a demo"
+          error="This field is required."
+        />
+        <Checkbox id="sg-disabled-check" name="disabled-check" label="Unavailable option" disabled />
+      </Fieldset>
+      <Fieldset id="sg-gender" legend="Collection">
+        <Radio id="sg-gender-w" name="gender" value="women" label="Women" checked />
+        <Radio id="sg-gender-m" name="gender" value="men" label="Men" />
+        <Radio id="sg-gender-u" name="gender" value="unisex" label="Unisex" description="EU sizing 36–47." />
+        <Radio id="sg-gender-k" name="gender" value="kids" label="Kids" disabled />
+      </Fieldset>
+      <Fieldset id="sg-shipping" legend="Delivery" required error="Select a delivery method.">
+        <Radio id="sg-ship-std" name="shipping" value="standard" label="Standard courier" description="2–3 business days" variant="card">
+          <span slot="aside" class="text-body-sm font-semibold tabular-nums">$14.99</span>
+        </Radio>
+        <Radio id="sg-ship-exp" name="shipping" value="express" label="Express courier" description="Next business day" variant="card">
+          <span slot="aside" class="text-body-sm font-semibold tabular-nums">$24.99</span>
+        </Radio>
+        <Radio id="sg-ship-pick" name="shipping" value="pickup" label="Pickup in person" description="Temporarily unavailable" variant="card" disabled>
+          <span slot="aside" class="text-body-sm font-semibold tabular-nums">$0.00</span>
+        </Radio>
+      </Fieldset>
+      <div class="flex flex-wrap gap-3 md:col-span-2">
+        <Button type="submit">Save data (preview)</Button>
+        <Button type="reset" variant="outline">Clear</Button>
+      </div>
+    </form>
+  </Section>
+
+  <!-- BADGES AND ICONS -->
+  <Section id="badges" labelledby="badges-title" tone="surface">
+    <h2 id="badges-title" class="mb-8 text-h2">Badges and icons</h2>
+    <div class="flex flex-col gap-10">
+      <div class="flex flex-wrap items-center gap-3">
+        <Badge>Neutral</Badge>
+        <Badge variant="accent">New</Badge>
+        <Badge variant="inverse">3D</Badge>
+        <Badge variant="outline">Unisex</Badge>
+        <Badge variant="success">In stock</Badge>
+        <Badge variant="danger">Sold out</Badge>
+        <Badge variant="accent" size="sm">-20%</Badge>
+      </div>
+      <ul class="grid grid-cols-3 gap-4 sm:grid-cols-5 lg:grid-cols-7">
+        {
+          iconNames.map((name) => (
+            <li class="flex flex-col items-center gap-2 rounded-md border border-border p-4">
+              <Icon name={name} size={24} />
+              <code class="text-caption text-fg-muted">{name}</code>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </Section>
+
+  <!-- STATES -->
+  <Section id="states" labelledby="states-title">
+    <h2 id="states-title" class="mb-2 text-h2">States: loading, empty, error</h2>
+    <p class="mb-8 max-w-prose text-fg-muted">
+      Every view that fetches data must handle the loading, empty, error and success states.
+    </p>
+    <div class="grid gap-8 lg:grid-cols-2">
+      <div class="flex flex-col gap-4">
+        <h3 class="text-h4">Loading</h3>
+        <div class="flex items-center gap-6">
+          <Spinner size="sm" label="Loading" />
+          <Spinner label="Loading" />
+          <Spinner size="lg" label="Loading" />
+        </div>
+        <div aria-busy="true" class="grid grid-cols-2 gap-4 rounded-lg border border-border bg-surface p-4">
+          <span class="sr-only">Loading products…</span>
+          {
+            [1, 2].map(() => (
+              <div class="flex flex-col gap-3">
+                <Skeleton class="aspect-square w-full" />
+                <Skeleton shape="text" class="w-3/4" />
+                <Skeleton shape="text" class="w-1/3" />
+              </div>
+            ))
+          }
+        </div>
+      </div>
+      <div class="flex flex-col gap-4">
+        <h3 class="text-h4">Empty</h3>
+        <EmptyState
+          headingLevel={4}
+          icon="search"
+          title="No products"
+          description="No product matches the selected filters. Change the criteria or clear the filters."
+        >
+          <Button variant="outline" size="sm">Clear filters</Button>
+        </EmptyState>
+      </div>
+      <div class="flex flex-col gap-4 lg:col-span-2">
+        <h3 class="text-h4">Error</h3>
+        <ErrorState
+          headingLevel={4}
+          title="Failed to load products"
+          description="The store backend is not responding. Try again in a moment."
+          details="HTTP 503 · Store API"
+        >
+          <Button variant="secondary" size="sm">Try again</Button>
+        </ErrorState>
+      </div>
+    </div>
+  </Section>
+
+  <!-- DRAWER -->
+  <Section id="overlay" labelledby="overlay-title" tone="surface">
+    <h2 id="overlay-title" class="mb-2 text-h2">Drawer</h2>
+    <p class="mb-8 max-w-prose text-fg-muted">
+      The only overlay pattern — a native <code>&lt;dialog&gt;</code>. Esc, a click on the backdrop or a button closes the panel, and focus
+      returns to the opening button.
+    </p>
+    <div class="flex flex-wrap gap-3">
+      <Button
+        variant="secondary"
+        data-drawer-open="sg-drawer-right"
+        aria-controls="sg-drawer-right"
+        aria-haspopup="dialog"
+        aria-expanded="false"
+      >
+        Open panel (right)
+      </Button>
+      <Button
+        variant="outline"
+        data-drawer-open="sg-drawer-left"
+        aria-controls="sg-drawer-left"
+        aria-haspopup="dialog"
+        aria-expanded="false"
+      >
+        Open panel (left)
+      </Button>
+    </div>
+    <Drawer id="sg-drawer-right" title="Filters (example)">
+      <div class="flex flex-col gap-6">
+        <Fieldset id="sg-drawer-sizes" legend="Size">
+          <Checkbox id="sg-drawer-40" name="size" value="40" label="EU 40" />
+          <Checkbox id="sg-drawer-41" name="size" value="41" label="EU 41" />
+          <Checkbox id="sg-drawer-42" name="size" value="42" label="EU 42" />
+        </Fieldset>
+        <Select id="sg-drawer-sort" name="sort" label="Sorting" options={[{ value: "new", label: "Newest" }, { value: "price-asc", label: "Price ascending" }]} />
+      </div>
+      <div slot="footer" class="flex gap-3">
+        <Button variant="outline" fullWidth data-drawer-close>Cancel</Button>
+        <Button fullWidth data-drawer-close>Show results</Button>
+      </div>
+    </Drawer>
+    <Drawer id="sg-drawer-left" title="Left panel" side="left">
+      <p class="text-fg-muted">Panel sliding in from the left.</p>
+    </Drawer>
+  </Section>
+
+  <!-- LAYOUT -->
+  <Section id="layout" labelledby="layout-title">
+    <h2 id="layout-title" class="mb-2 text-h2">Layout</h2>
+    <p class="mb-8 max-w-prose text-fg-muted">
+      Header with sample navigation (on mobile the menu is in a Drawer), breadcrumb and page heading. The footer is at the bottom of this
+      page.
+    </p>
+    <div class="flex flex-col gap-10">
+      <div class="overflow-hidden rounded-lg border border-border">
+        <Header
+          idPrefix="sg-demo"
+          position="static"
+          currentPath="/collections"
+          navItems={[
+            { label: "New arrivals", href: "/new" },
+            { label: "Collections", href: "/collections" },
+            { label: "Customizer", href: "/customizer" },
+          ]}
+        >
+          <IconButton slot="actions" label="Search" icon="search" />
+          <IconButton slot="actions" label="Cart" icon="bag" />
+        </Header>
+        <div class="bg-surface p-6 text-body-sm text-fg-muted">
+          Links in the preview point to routes that do not exist yet.
+        </div>
+      </div>
+      <div class="flex flex-col gap-3">
+        <h3 class="text-h4">Breadcrumb</h3>
+        <Breadcrumb
+          items={[
+            { label: "Home", href: "/" },
+            { label: "Collections", href: "#layout" },
+            { label: "Runner One" },
+          ]}
+        />
+      </div>
+    </div>
+  </Section>
+</BaseLayout>

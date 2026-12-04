@@ -1,0 +1,51 @@
+---
+import { specFromConfig, type CustomizerConfig } from "@/lib/product/customizer";
+import { customizerControlsId } from "./customizer-ids";
+import ModelViewer from "./ModelViewer.astro";
+
+/**
+ * Customizer — the part in the media column: the 3D viewer and configuration data.
+ * The color controls are in the purchase column panel (`CustomizerPanel.astro`),
+ * linked through `data-controls-id` (the controls section id). The design
+ * state belongs to `sneaker-customizer.ts` (data), and the viewer is its
+ * visualization — it gets the zone appearance through `customizeModelViewer`.
+ *
+ * `config` comes from `buildCustomizerConfig`, which rejects incompatible data,
+ * so the specification is always valid here; otherwise only the viewer remains.
+ */
+interface Props {
+  config: CustomizerConfig;
+  idPrefix: string;
+}
+
+const { config, idPrefix } = Astro.props;
+const { model } = config;
+const spec = specFromConfig(config);
+// `<` is encoded so that the data content cannot close the <script> tag.
+const payload = JSON.stringify(config).replace(/</g, "\\u003c");
+// Mobile, with the sheet open: a shorter viewer so the model is visible above the controls.
+const compactViewer = "max-lg:group-data-customizing/pdp:aspect-auto max-lg:group-data-customizing/pdp:h-viewer-compact";
+---
+
+{
+  spec.ok ? (
+    <div data-sneaker-customizer data-controls-id={customizerControlsId(idPrefix)}>
+      <ModelViewer
+        modelSrc={model.src}
+        poster={model.poster}
+        label={config.productTitle}
+        modelBytes={model.bytes}
+        class={compactViewer}
+      />
+      <script is:inline type="application/json" data-customizer-config set:html={payload} />
+    </div>
+  ) : (
+    <ModelViewer modelSrc={model.src} poster={model.poster} label={config.productTitle} modelBytes={model.bytes} />
+  )
+}
+
+<script>
+  import { initSneakerCustomizers } from "./sneaker-customizer";
+
+  initSneakerCustomizers();
+</script>

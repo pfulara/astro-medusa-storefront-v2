@@ -1,0 +1,40 @@
+---
+import Icon from "@/components/ui/Icon.astro";
+
+export interface BreadcrumbItem {
+  label: string;
+  /** No `href` means the current page (the last item). */
+  href?: string;
+}
+
+interface Props {
+  items: readonly BreadcrumbItem[];
+  class?: string;
+}
+
+const { items, class: className } = Astro.props;
+---
+
+<nav aria-label="Breadcrumb" class={className}>
+  <ol class="flex flex-wrap items-center gap-1.5 text-body-sm text-fg-muted">
+    {
+      items.map((item, index) => {
+        const isLast = index === items.length - 1;
+        return (
+          <li class="flex items-center gap-1.5">
+            {item.href && !isLast ? (
+              <a href={item.href} class="underline-offset-4 hover:text-fg hover:underline">
+                {item.label}
+              </a>
+            ) : (
+              <span aria-current={isLast ? "page" : undefined} class="font-medium text-fg">
+                {item.label}
+              </span>
+            )}
+            {!isLast && <Icon name="chevron-right" size={14} />}
+          </li>
+        );
+      })
+    }
+  </ol>
+</nav>

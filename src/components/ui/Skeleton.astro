@@ -1,0 +1,21 @@
+---
+/**
+ * Content placeholder while loading. Decorative (aria-hidden) — the parent
+ * region should announce the state, e.g. aria-busy="true" + a Spinner with a label.
+ * Size is set with classes (e.g. "h-4 w-2/3", "aspect-square").
+ */
+interface Props {
+  shape?: "rect" | "text" | "circle";
+  class?: string;
+}
+
+const { shape = "rect", class: className } = Astro.props;
+
+const shapes = {
+  rect: "rounded-md",
+  text: "h-4 rounded-sm",
+  circle: "rounded-full aspect-square",
+} as const;
+---
+
+<div aria-hidden="true" class:list={["animate-pulse bg-surface-muted", shapes[shape], className]}></div>

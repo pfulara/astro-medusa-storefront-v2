@@ -1,0 +1,93 @@
+---
+import ModelViewer from "@/components/three/ModelViewer.astro";
+import SneakerCustomizer from "@/components/three/SneakerCustomizer.astro";
+import type { CustomizerConfig } from "@/lib/product/customizer";
+import type { SneakerModelConfig } from "@/lib/three/model-types";
+import type { ProductImage } from "@/lib/store/types";
+import ProductGallery from "./ProductGallery.astro";
+
+/**
+ * Product media: the image gallery and — only for a model verified by the
+ * pipeline (configuration in the manifest) — a 3D view behind a toggle.
+ *
+ * Images are visible by default. The toggle appears only with JS (without JS
+ * the 3D view does not work anyway), so without the script the page shows a plain gallery.
+ * A product without a model renders the gallery alone, without any 3D code.
+ * A customizable product (stage 09) has a customizer in the 3D panel: viewer +
+ * color controls below it (one viewer, one WebGL context).
+ */
+interface Props {
+  images: readonly ProductImage[];
+  productTitle: string;
+  idPrefix: string;
+  model: SneakerModelConfig | null;
+  /** Customizer configuration; `null` → 3D preview only. */
+  customizer?: CustomizerConfig | null;
+}
+
+const { images, productTitle, idPrefix, model, customizer = null } = Astro.props;
+const photosTabId = `${idPrefix}-media-tab-photos`;
+const modelTabId = `${idPrefix}-media-tab-3d`;
+const photosPanelId = `${idPrefix}-media-photos`;
+const modelPanelId = `${idPrefix}-media-3d`;
+
+const tabClasses =
+  "inline-flex min-h-10 items-center gap-2 rounded-full px-4 text-body-sm font-semibold text-fg-muted transition-colors hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus aria-selected:bg-surface aria-selected:text-fg aria-selected:shadow-sm";
+---
+
+{
+  model ? (
+    <div data-product-media class="flex scroll-mt-[calc(var(--spacing-header)+1rem)] flex-col gap-3">
+      <div
+        data-media-tablist
+        role="tablist"
+        aria-label={`${productTitle} media`}
+        hidden
+        class="inline-flex self-start rounded-full bg-surface-muted p-1"
+      >
+        <button
+          type="button"
+          role="tab"
+          id={photosTabId}
+          data-media-tab="photos"
+          aria-controls={photosPanelId}
+          aria-selected="true"
+          class={tabClasses}
+        >
+          Photos
+        </button>
+        <button
+          type="button"
+          role="tab"
+          id={modelTabId}
+          data-media-tab="3d"
+          aria-controls={modelPanelId}
+          aria-selected="false"
+          tabindex="-1"
+          class={tabClasses}
+        >
+          3D view
+        </button>
+      </div>
+
+      <div id={photosPanelId} data-media-panel="photos" role="tabpanel" aria-labelledby={photosTabId}>
+        <ProductGallery images={images} productTitle={productTitle} idPrefix={idPrefix} />
+      </div>
+      <div id={modelPanelId} data-media-panel="3d" role="tabpanel" aria-labelledby={modelTabId} hidden>
+        {customizer ? (
+          <SneakerCustomizer config={customizer} idPrefix={idPrefix} />
+        ) : (
+          <ModelViewer modelSrc={model.src} poster={model.poster} label={productTitle} modelBytes={model.bytes} />
+        )}
+      </div>
+    </div>
+  ) : (
+    <ProductGallery images={images} productTitle={productTitle} idPrefix={idPrefix} />
+  )
+}
+
+<script>
+  import { initProductMedia } from "./product-media";
+
+  initProductMedia();
+</script>

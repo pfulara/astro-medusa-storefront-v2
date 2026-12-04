@@ -1,0 +1,32 @@
+---
+import Icon from "./Icon.astro";
+import type { IconName } from "./icons";
+
+interface Props {
+  title: string;
+  description?: string;
+  icon?: IconName;
+  /** Heading level depending on the page context. */
+  headingLevel?: 2 | 3 | 4;
+  class?: string;
+}
+
+const { title, description, icon = "box", headingLevel = 2, class: className } = Astro.props;
+const Heading = `h${headingLevel}` as const;
+---
+
+<div
+  class:list={[
+    "flex flex-col items-center gap-4 rounded-lg border border-dashed border-border-strong px-6 py-12 text-center",
+    className,
+  ]}
+>
+  <span class="flex size-14 items-center justify-center rounded-full bg-surface-muted text-fg-muted">
+    <Icon name={icon} size={26} />
+  </span>
+  <div class="flex max-w-prose flex-col gap-1.5">
+    <Heading class="text-h4">{title}</Heading>
+    {description && <p class="text-body-sm text-fg-muted">{description}</p>}
+  </div>
+  {Astro.slots.has("default") && <div class="mt-2 flex flex-wrap justify-center gap-3"><slot /></div>}
+</div>

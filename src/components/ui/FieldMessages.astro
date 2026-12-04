@@ -1,0 +1,24 @@
+---
+import Icon from "./Icon.astro";
+import { errorBase, fieldIds, hintBase } from "./styles";
+
+/** Field hint and error message — identifiers consistent with `describedBy()`. */
+interface Props {
+  id: string;
+  hint?: string | undefined;
+  error?: string | undefined;
+}
+
+const { id, hint, error } = Astro.props;
+const ids = fieldIds(id);
+---
+
+{hint && <p id={ids.hint} class={hintBase}>{hint}</p>}
+{
+  error && (
+    <p id={ids.error} class={errorBase}>
+      <Icon name="alert" size={16} class="mt-px" />
+      <span>{error}</span>
+    </p>
+  )
+}

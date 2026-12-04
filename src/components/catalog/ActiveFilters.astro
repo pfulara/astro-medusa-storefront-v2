@@ -1,0 +1,81 @@
+---
+import Icon from "@/components/ui/Icon.astro";
+import {
+  catalogHref,
+  countActiveFilters,
+  DEFAULT_CATALOG_STATE,
+  updateCatalogState,
+  type CatalogUrlState,
+} from "@/lib/catalog/url-state";
+import type { CatalogFacets } from "@/lib/store/types";
+
+/**
+ * Active filters as “remove filter” links — they work without JS (plain navigation),
+ * and the catalog script intercepts them (`data-catalog-link`) without a reload.
+ */
+interface Props {
+  basePath: string;
+  state: CatalogUrlState;
+  facets: CatalogFacets;
+}
+
+const { basePath, state, facets } = Astro.props;
+
+const without = <T,>(list: readonly T[], item: T) => list.filter((value) => value !== item);
+const categoryName = (handle: string) => facets.categories.find((facet) => facet.value === handle)?.name ?? handle;
+
+const chips: { label: string; href: string }[] = [
+  ...(state.q ? [{ label: `“${state.q}”`, href: catalogHref(basePath, updateCatalogState(state, { q: "" })) }] : []),
+  ...state.categories.map((handle) => ({
+    label: categoryName(handle),
+    href: catalogHref(basePath, updateCatalogState(state, { categories: without(state.categories, handle) })),
+  })),
+  ...state.sizes.map((size) => ({
+    label: `EU ${size}`,
+    href: catalogHref(basePath, updateCatalogState(state, { sizes: without(state.sizes, size) })),
+  })),
+  ...state.colors.map((color) => ({
+    label: color,
+    href: catalogHref(basePath, updateCatalogState(state, { colors: without(state.colors, color) })),
+  })),
+  ...(state.inStock
+    ? [{ label: "In stock only", href: catalogHref(basePath, updateCatalogState(state, { inStock: false })) }]
+    : []),
+  ...(state.customizable
+    ? [{ label: "Customizable", href: catalogHref(basePath, updateCatalogState(state, { customizable: false })) }]
+    : []),
+];
+
+// “Clear all” removes the filters but keeps the selected sorting.
+const clearHref = catalogHref(basePath, { ...DEFAULT_CATALOG_STATE, sort: state.sort });
+---
+
+{
+  countActiveFilters(state) > 0 && (
+    <div class="flex flex-wrap items-center gap-2">
+      <h3 class="sr-only">Active filters</h3>
+      <ul class="flex flex-wrap gap-2">
+        {chips.map((chip) => (
+          <li>
+            <a
+              href={chip.href}
+              data-catalog-link
+              aria-label={`Remove filter: ${chip.label}`}
+              class="inline-flex h-9 items-center gap-1.5 rounded-full border border-border-strong bg-surface pr-3 pl-4 text-body-sm font-medium text-fg no-underline transition-colors hover:border-fg"
+            >
+              {chip.label}
+              <Icon name="close" size={14} />
+            </a>
+          </li>
+        ))}
+      </ul>
+      <a
+        href={clearHref}
+        data-catalog-link
+        class="ml-1 text-body-sm font-semibold text-fg underline underline-offset-4 hover:no-underline"
+      >
+        Clear all
+      </a>
+    </div>
+  )
+}

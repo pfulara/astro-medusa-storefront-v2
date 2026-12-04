@@ -1,0 +1,87 @@
+---
+/**
+ * Collection — the same catalog view as /explore, with the scope limited to
+ * the collection's products (curated order when sorting by "Recommended").
+ * Nonexistent collection → 404.
+ */
+import CatalogView from "@/components/catalog/CatalogView.astro";
+import NotFound from "@/components/layout/NotFound.astro";
+import PageHeader from "@/components/layout/PageHeader.astro";
+import ErrorState from "@/components/ui/ErrorState.astro";
+import Section from "@/components/ui/Section.astro";
+import { siteName } from "@/config/site";
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { loadCatalogPage } from "@/lib/catalog/catalog-page";
+import { getCatalogPageSeo } from "@/lib/seo/catalog-page";
+import { httpStatusForStoreError } from "@/lib/store/errors";
+
+export const prerender = false;
+
+const handle = Astro.params.handle ?? "";
+const data = await loadCatalogPage({ url: Astro.url, collectionHandle: handle });
+if (data.status === "redirect") return Astro.redirect(data.location, 302);
+// Rewrite to a prerendered 404 page is not supported — we render the same content with status 404.
+if (data.status === "not_found") Astro.response.status = 404;
+if (data.status === "error") Astro.response.status = httpStatusForStoreError(data.error.code);
+
+const collection = data.status === "ok" ? data.collection : null;
+const title = collection?.title ?? "Collection";
+const description = collection?.description ?? undefined;
+const basePath = `/collections/${encodeURIComponent(handle)}`;
+const breadcrumb = [
+  { label: "Home", href: "/" },
+  { label: "Explore", href: "/explore" },
+  { label: title, href: basePath },
+];
+
+const seo =
+  data.status === "ok" && collection
+    ? await getCatalogPageSeo({
+        data,
+        basePath,
+        site: Astro.site,
+        name: collection.title,
+        description: collection.description,
+        seo: collection.seo,
+        fallbackDescription: `Shop the ${collection.title} collection at ${siteName} — ${data.result.count} ${data.result.count === 1 ? "style" : "styles"}.`,
+        breadcrumb,
+      })
+    : null;
+---
+
+<BaseLayout
+  title={data.status === "not_found" ? "Page not found" : (seo?.title ?? title)}
+  description={seo?.description ?? description}
+  noindex={seo ? seo.noindex : true}
+  canonical={seo?.canonical}
+  prev={seo?.prev}
+  next={seo?.next}
+  ogImage={seo?.ogImage}
+  jsonLd={seo?.jsonLd}
+>
+  {
+    data.status === "not_found" ? (
+      <NotFound />
+    ) : (
+      <>
+        <PageHeader
+          eyebrow="Collection"
+          title={title}
+          description={description}
+          breadcrumb={breadcrumb.map((item, index) => (index === breadcrumb.length - 1 ? { label: item.label } : item))}
+        />
+        {data.status === "ok" ? (
+          <CatalogView basePath={basePath} data={data} searchScopeLabel={title} />
+        ) : (
+          <Section spacing="compact">
+            <ErrorState
+              title="We can't load this collection right now"
+              description={data.error.message}
+              details={`Error code: ${data.error.code}`}
+            />
+          </Section>
+        )}
+      </>
+    )
+  }
+</BaseLayout>
