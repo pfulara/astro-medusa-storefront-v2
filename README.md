@@ -41,7 +41,7 @@ The store works out of the box after cloning, using built-in demo data. Set two 
 Requirements: **Node.js 22.23.4+** and npm.
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/pfulara/astro-medusa-storefront-v2.git
 cd astro-medusa-storefront-v2
 npm install
 npm run dev
