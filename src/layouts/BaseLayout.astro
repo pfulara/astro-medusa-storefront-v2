@@ -1,11 +1,13 @@
 ---
 import "@/styles/global.css";
 import { Font } from "astro:assets";
+import { WEBMCP_ORIGIN_TRIAL_TOKENS } from "astro:env/server";
 import CartDrawer from "@/components/cart/CartDrawer.astro";
 import AccountIcon from "@/components/account/AccountIcon.astro";
 import CartIcon from "@/components/cart/CartIcon.astro";
 import Footer from "@/components/layout/Footer.astro";
 import Header from "@/components/layout/Header.astro";
+import PageTransitions from "@/components/layout/PageTransitions.astro";
 import { mainNavigation, siteDescription, siteLocale, siteName, siteOgLocale, siteThemeColor } from "@/config/site";
 import { serializeJsonLd, type JsonLd, type MetaProperty } from "@/lib/seo/core";
 import type { SocialImage } from "@/lib/seo/social-image";
@@ -36,6 +38,8 @@ interface Props {
   next?: string | null;
   /** schema.org structured data blocks. */
   jsonLd?: readonly JsonLd[];
+  /** Id of the element the page transition needs in the first frame (PageTransitions.astro). */
+  transitionTargetId?: string;
 }
 
 const {
@@ -51,12 +55,15 @@ const {
   prev,
   next,
   jsonLd = [],
+  transitionTargetId,
 } = Astro.props;
 const fullTitle = !brandTitle || title === siteName ? title : `${title} — ${siteName}`;
 const robots =
   noindex === "follow" ? "noindex, follow" : noindex ? "noindex, nofollow" : "index, follow, max-image-preview:large";
 // Pages excluded from the index do not point to a canonical version (no conflicting signals).
 const canonicalUrl = noindex ? null : (canonical ?? null);
+// WebMCP is an origin trial in Chrome and Edge; without a token the tools work only with a browser flag.
+const originTrialTokens = (WEBMCP_ORIGIN_TRIAL_TOKENS ?? "").split(",").map((token) => token.trim()).filter((token) => token !== "");
 ---
 
 <!doctype html>
@@ -64,6 +71,7 @@ const canonicalUrl = noindex ? null : (canonical ?? null);
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {originTrialTokens.map((token) => <meta http-equiv="origin-trial" content={token} />)}
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <meta name="robots" content={robots} />
@@ -98,6 +106,7 @@ const canonicalUrl = noindex ? null : (canonical ?? null);
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <meta name="generator" content={Astro.generator} />
     <Font cssVariable="--font-archivo" preload />
+    <PageTransitions awaitId={transitionTargetId} />
     {jsonLd.map((data) => <script is:inline type="application/ld+json" set:html={serializeJsonLd(data)} />)}
   </head>
   <body>
@@ -118,5 +127,11 @@ const canonicalUrl = noindex ? null : (canonical ?? null);
     </main>
     <Footer />
     <CartDrawer />
+    <script>
+      import { getModelContext } from "@/lib/webmcp/support";
+
+      // WebMCP: tools for browser agents — the code loads only where the browser supports them.
+      if (getModelContext()) void import("@/components/webmcp/global-tools").then((module) => module.registerGlobalTools());
+    </script>
   </body>
 </html>

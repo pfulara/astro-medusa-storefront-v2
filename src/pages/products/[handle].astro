@@ -101,6 +101,7 @@ const relatedHeadingId = "related-title";
   ogMeta={seo?.ogMeta}
   jsonLd={seo?.jsonLd}
   noindex={data.status !== "ok"}
+  transitionTargetId={product && product.images.length > 0 ? `${idPrefix}-gallery` : undefined}
 >
   {
     data.status === "not_found" ? (

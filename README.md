@@ -10,14 +10,16 @@ The store works out of the box after cloning, using built-in demo data. Set two 
 
 ## Features
 
-- **3D customizer in the browser.** Rotate, zoom, color individual shoe zones, pick ready-made colorways and reset. Every design gets a stable identifier (`designId`), is stored on the cart line item and survives a page refresh. Changing the look does not change the price.
+- **3D customizer in the browser.** Rotate, zoom, color individual shoe zones, pick ready-made colorways and reset. Every design gets a stable identifier (`designId`), is stored on the cart line item and survives a page refresh. A custom design costs the same as the base variant, unless the product has ["Custom" variants](#3-add-metadata-optional) with their own price.
 - **3D models straight from the Medusa admin.** Paste a `.glb` file URL into the product metadata. The store recognizes the shoe parts by mesh names and enables the customizer with a default palette. Draco and meshopt models are supported.
 - **Works without a backend.** If the Medusa variables are missing, the store uses local data: 13 products, categories, collections and shipping options. When Medusa is configured but not responding, the store shows an error and **never swaps in demo data**.
 - **Full catalog.** Search, filters (category, color, size, availability), sorting and pagination, all stored in the URL. Filters also work without JavaScript.
 - **Customer account.** With Medusa connected, customers register and sign in. They can view their orders and returns, edit their profile and address book, and Checkout is prefilled from the account. It works on an unmodified Medusa. In demo mode only a sign-in dialog is shown, explaining that accounts require Medusa.
 - **Cart and Checkout on the Store API.** Prices, totals, stock levels, shipping options and payment methods come from Medusa. The storefront recalculates nothing on its own.
 - **Order placement.** The customer picks shipping and a payment method (a single option is selected automatically), and "Place order" creates the order in Medusa and shows a confirmation page.
+- **Ready for browser agents (WebMCP).** In browsers with WebMCP, an agent can search the catalog, design a shoe, fill the bag and prepare the checkout using the store's own tools. By default the customer places the order, in a confirmation dialog. [How to use it](#browser-agents-webmcp).
 - **SEO from store data.** Titles, descriptions, canonical URLs, Open Graph, schema.org structured data (Product, Offer, Breadcrumb), `sitemap.xml` and `robots.txt`. Editors can override the title and description in Medusa metadata.
+- **Smooth page transitions.** The product image grows from the card into the product gallery and back, using native View Transitions with no animation library. Motion is subtle and turned off under `prefers-reduced-motion`.
 - **Fast and accessible.** Server-side rendering, Three.js loaded only when the 3D view is opened, optimized images (webp, `srcset`), compressed models (brotli/gzip), keyboard and screen reader support, and `prefers-reduced-motion`.
 - **Secure.** Communication with Medusa goes only through the Astro server (the key never reaches the browser), 3D models are served through signed URLs, all input is validated, and no admin keys are used.
 - **Tested.** Over 870 unit and contract tests (Vitest) and E2E tests (Playwright) for both modes, including the scenario with Medusa unavailable.
@@ -182,6 +184,34 @@ Order statuses are customer-friendly: "Processing", "Being prepared", "Ready to 
 
 Technical details: [technical guide, "Customer account" section](docs/technical-guide.md#customer-account-stage-17).
 
+## Browser agents (WebMCP)
+
+In browsers with [WebMCP](https://developer.chrome.com/docs/ai/webmcp), the store gives an AI agent working in the customer's tab its own tools, so it does not have to guess where to click. It works in both modes and needs no changes in Medusa.
+
+| Where | Tools |
+|---|---|
+| Every page | `search_products`, `get_product`, `open_page`, `get_cart`, `add_to_cart`, `update_cart_item` |
+| Product with the customizer | `customize_sneaker`, `add_custom_design_to_cart` |
+| Checkout | `get_checkout`, `set_delivery_details`, `select_shipping_option` |
+| Checkout, with Medusa only | `select_payment_method`, `request_order_confirmation` (or `place_order`, see below) |
+| Every page, signed-in customer | `get_orders` |
+
+**Try it locally**
+
+1. Open `chrome://flags/#enable-webmcp-testing` in Chrome, set it to Enabled and relaunch the browser.
+2. Run `npm run dev` and open `http://localhost:4321`.
+3. Open DevTools → Application → WebMCP. The panel lists the tools of the current page and lets you run them by hand, e.g. `search_products` with `{"query": "runner", "in_stock": true}`.
+
+An agent that supports WebMCP finds the tools on its own. You can ask it, for example: *"Find running shoes in size 42, add a pair to my bag and prepare the checkout."* The available tools change with the page, so the agent opens the checkout with `open_page` first.
+
+**Enable it in production.** The store must run on HTTPS. WebMCP is an origin trial in Chrome and Edge: register your domain with each of them and put the tokens, comma-separated, in `WEBMCP_ORIGIN_TRIAL_TOKENS`. Tokens expire and need renewing.
+
+**Who places the order.** By default the customer does, and the agent can only ask for it: `request_order_confirmation` opens a dialog with the items, address, payment and total, and the order is placed after the customer clicks "Place order". In demo mode there is no such tool. The store cannot tell a person from an agent that controls their mouse, so this protects the tools, not the whole browser.
+
+With `WEBMCP_PLACE_ORDER=true` the agent completes the purchase itself: `place_order` replaces the dialog. The agent must give the total the customer agreed to, and the order is not placed if the total or any other detail changed. The store then does not check whether the customer agreed — it relies on the agent and the browser — so turn it on only if you accept that.
+
+Details: [technical guide, "WebMCP" section](docs/technical-guide.md#webmcp-tools-for-browser-agents).
+
 ## Environment variables
 
 | Variable | Required | Description |
@@ -190,8 +220,10 @@ Technical details: [technical guide, "Customer account" section](docs/technical-
 | `PUBLISHABLE_KEY` | for `medusa` mode | Publishable key from the Store API. **Never** use an admin key or token. |
 | `SITE_URL` | recommended | Public store URL. Without it, canonical URLs, Open Graph, structured data and `sitemap.xml` are omitted. |
 | `MODEL_URL_SECRET` | recommended | Signing secret for 3D model URLs, shared by all instances. Without it, the server generates a random secret at startup and the URLs stop working after a restart. |
+| `WEBMCP_ORIGIN_TRIAL_TOKENS` | no | WebMCP origin trial tokens for your domain, comma-separated (Chrome, Edge). Without them agents see the store's tools only in browsers with WebMCP enabled by a flag. |
+| `WEBMCP_PLACE_ORDER` | no | `true` lets a browser agent place an order without the customer's confirmation dialog. Off by default. |
 
-Variables are read only on the server and never reach browser code.
+Variables are read only on the server. Only the WebMCP tokens are, by design, part of the page.
 
 ## Deployment
 

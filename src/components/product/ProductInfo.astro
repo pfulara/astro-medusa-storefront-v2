@@ -48,7 +48,7 @@ const payload = JSON.stringify(data).replace(/</g, "\\u003c");
   data-product-id={product.id}
   data-selected-variant-id={selectedVariant?.id ?? ""}
   data-purchasable={purchasable ? "true" : "false"}
-  class="flex flex-col gap-8"
+  class="enter-stagger flex flex-col gap-8"
 >
   <div class="flex flex-col gap-3">
     <div class="flex flex-wrap items-center gap-3">

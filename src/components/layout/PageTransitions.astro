@@ -1,0 +1,92 @@
+---
+/**
+ * Page transitions: native cross-document View Transitions (`@view-transition` in
+ * global.css), without `<ClientRouter />` — every navigation stays a full page load,
+ * so component scripts (cart, checkout, 3D, WebMCP) need no re-initialization.
+ *
+ * This script pairs the image of a product card with the gallery of its product page,
+ * so the image grows into the gallery and shrinks back on return. The name must be unique
+ * on a page, and a product can be listed several times, so it is assigned per navigation.
+ * Inline and in <head>: `pagereveal` fires before the first frame, earlier than modules run.
+ * Browsers without support navigate as usual.
+ */
+interface Props {
+  /** Id of the element that must be parsed before the first frame (the target of the image transition). */
+  awaitId?: string | undefined;
+}
+
+const { awaitId } = Astro.props;
+---
+
+{awaitId && <link rel="expect" href={`#${awaitId}`} blocking="render" />}
+<script is:inline>
+  (() => {
+    if (!("onpagereveal" in window)) return;
+    const NAME = "product-media";
+    const PRODUCT_PATH = /^\/products\/[^/]+\/?$/;
+    let clickedCard = null;
+    let currentTransition = null;
+
+    const gallery = () => document.querySelector("[data-transition-gallery]");
+    const cardMedia = (card) => card.querySelector("[data-card-media]");
+    const isVisible = (element) => {
+      const box = element.getBoundingClientRect();
+      return box.width > 0 && box.bottom > 0 && box.top < window.innerHeight;
+    };
+
+    /** Visible card image of the product at `url`; the card clicked last wins over its duplicates. */
+    function findCardMedia(url) {
+      if (!url) return null;
+      const { pathname } = new URL(url);
+      if (!PRODUCT_PATH.test(pathname)) return null;
+      const matches = [...document.querySelectorAll("[data-product-card]")].filter((card) => {
+        const link = card.querySelector("a[href]");
+        const media = cardMedia(card);
+        return link && media && new URL(link.href).pathname === pathname && isVisible(media);
+      });
+      const card = matches.includes(clickedCard) ? clickedCard : matches[0];
+      return card ? cardMedia(card) : null;
+    }
+
+    function assignName(target) {
+      for (const element of document.querySelectorAll("[data-card-media], [data-transition-gallery]")) {
+        element.style.viewTransitionName = element === target ? NAME : "";
+      }
+    }
+
+    function prepare(transition, card) {
+      const media = gallery();
+      // An image outside the viewport would fly across the whole screen.
+      assignName(card ?? (media && isVisible(media) ? media : null));
+      currentTransition = transition;
+      // A quick next navigation skips this transition; its cleanup must not drop the newer name.
+      const clear = () => {
+        if (currentTransition === transition) assignName(null);
+      };
+      transition.finished.then(clear, clear);
+    }
+
+    document.addEventListener(
+      "click",
+      (event) => {
+        clickedCard = event.target instanceof Element ? event.target.closest("[data-product-card]") : null;
+      },
+      { capture: true },
+    );
+
+    // On a product page both the gallery and a related product card are candidates:
+    // the card takes part when leaving to its product and when returning from it.
+    window.addEventListener("pageswap", (event) => {
+      if (!event.viewTransition) return;
+      const leavingBack = event.activation?.navigationType === "traverse" && gallery();
+      prepare(event.viewTransition, leavingBack ? null : findCardMedia(event.activation?.entry?.url));
+    });
+
+    window.addEventListener("pagereveal", (event) => {
+      if (!event.viewTransition) return;
+      const activation = window.navigation?.activation;
+      const arrivingForward = activation?.navigationType !== "traverse" && gallery();
+      prepare(event.viewTransition, arrivingForward ? null : findCardMedia(activation?.from?.url));
+    });
+  })();
+</script>

@@ -18,7 +18,7 @@ const { content } = Astro.props;
 const headingId = `${content.id}-title`;
 ---
 
-<Section labelledby={headingId} tone="inverse" class="overflow-hidden">
+<Section labelledby={headingId} tone="inverse" class="overflow-clip">
   <div class="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
     <div class="reveal flex flex-col items-start gap-6 lg:order-1">
       {
@@ -39,13 +39,13 @@ const headingId = `${content.id}-title`;
     </div>
     {
       content.imageUrl && (
-        <div class="relative aspect-4/5 overflow-hidden rounded-xl bg-surface-muted lg:order-2 lg:aspect-square">
+        <div class="relative aspect-4/5 overflow-clip rounded-xl bg-surface-muted lg:order-2 lg:aspect-square">
           <ResponsiveImage
             src={content.imageUrl}
             alt=""
             widths={[480, 800, 1200]}
             sizes="(min-width: 64rem) 50vw, 100vw"
-            class="absolute inset-0 size-full object-cover"
+            class="parallax absolute inset-0 size-full object-cover"
           />
         </div>
       )

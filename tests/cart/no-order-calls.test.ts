@@ -100,6 +100,17 @@ describe("no calls that finalize an order / payment", () => {
     expect(sources["/src/lib/store/adapters/mock/checkout.ts"]).toMatch(/placesOrders: false/);
   });
 
+  it("WebMCP: tools have no path of their own to place an order — it always goes through the checkout page", () => {
+    const users = Object.entries(sources).filter(([, source]) => source.includes("placeOrderRequest"));
+    expect(users.map(([path]) => path).sort()).toEqual([
+      "/src/components/checkout/checkout-client.ts",
+      "/src/components/checkout/checkout-page.ts",
+    ]);
+    const tools = Object.entries(sources).filter(([path]) => /\/webmcp\//.test(path));
+    expect(tools.length).toBeGreaterThan(5);
+    for (const [path, source] of tools) expect(source, path).not.toMatch(/place-order|\/api\/checkout/);
+  });
+
   it("the checkout protocol has only known actions", () => {
     const protocol = sources["/src/lib/checkout/protocol.ts"] ?? "";
     const actions = [...protocol.matchAll(/action: "([a-z-]+)"/g)].map((match) => match[1]);
@@ -135,9 +146,18 @@ describe("no calls that finalize an order / payment", () => {
     }
   });
 
+  it("the orders endpoint only answers GET", () => {
+    const endpoint = sources["/src/pages/api/account/orders.ts"] ?? "";
+    expect([...endpoint.matchAll(/export const ([A-Z]+): APIRoute/g)].map((match) => match[1])).toEqual(["GET"]);
+  });
+
   it("the only confirmation page is /order/confirmed/[id]", () => {
     // Stage 17: the customer's order history (`/account/orders`) — view only.
-    const pages = Object.keys(sources).filter((path) => path.startsWith("/src/pages/") && !path.startsWith("/src/pages/account/orders/"));
+    // `/api/account/orders` is the same history as JSON for WebMCP tools (GET only — test below).
+    const pages = Object.keys(sources).filter(
+      (path) =>
+        path.startsWith("/src/pages/") && !path.startsWith("/src/pages/account/orders/") && path !== "/src/pages/api/account/orders.ts",
+    );
     expect(pages.filter((path) => /order|confirmation|success|thank/i.test(path))).toEqual(["/src/pages/order/confirmed/[id].astro"]);
   });
 });

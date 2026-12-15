@@ -59,7 +59,7 @@ const slideId = (index: number) => `${idPrefix}-slide-${index + 1}`;
     </div>
   ) : (
     <div data-gallery class="flex flex-col gap-3 lg:flex-row-reverse lg:items-start lg:gap-4">
-      <div class="relative min-w-0 flex-1">
+      <div id={`${idPrefix}-gallery`} data-transition-gallery class="relative min-w-0 flex-1">
         <div
           data-gallery-viewport
           tabindex={total > 1 ? 0 : undefined}

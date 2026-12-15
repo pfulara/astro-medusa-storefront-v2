@@ -18,6 +18,7 @@ const signedIn = !Astro.isPrerendered && customerAccountsAvailable() && readSess
 <a
   href={signedIn ? "/account" : "/account/login"}
   data-account-icon
+  data-signed-in={signedIn ? "true" : "false"}
   aria-label={signedIn ? "Account (signed in)" : "Sign in"}
   class:list={[buttonBase, "relative px-0", iconButtonVariants.ghost, iconButtonSizes.md]}
 >

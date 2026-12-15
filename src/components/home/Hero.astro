@@ -21,7 +21,7 @@ const mobile = hero.mobileImageUrl
   : null;
 ---
 
-<section aria-labelledby="hero-title" class="relative isolate overflow-hidden bg-inverse text-on-inverse">
+<section aria-labelledby="hero-title" class="relative isolate overflow-clip bg-inverse text-on-inverse">
   <picture>
     {mobile && <source media="(max-width: 47.99rem)" srcset={mobile.srcSet.attribute} sizes="100vw" type="image/webp" />}
     <img
@@ -34,7 +34,7 @@ const mobile = hero.mobileImageUrl
       loading="eager"
       fetchpriority="high"
       decoding="async"
-      class="media-settle absolute inset-0 -z-20 size-full object-cover"
+      class="media-settle hero-drift absolute inset-0 -z-20 size-full object-cover"
     />
   </picture>
   <!-- The gradient guarantees text contrast regardless of the image. -->
@@ -44,8 +44,8 @@ const mobile = hero.mobileImageUrl
   >
   </div>
 
-  <Container class="flex min-h-hero flex-col justify-end gap-8 pt-24 pb-12 md:justify-center md:pb-section">
-    <div class="flex max-w-3xl flex-col items-start gap-6">
+  <Container class="hero-fade flex min-h-hero flex-col justify-end gap-8 pt-24 pb-12 md:justify-center md:pb-section">
+    <div class="enter-stagger flex max-w-3xl flex-col items-start gap-6">
       {
         hero.eyebrow && (
           <p class="flex items-center gap-3 text-caption font-semibold tracking-eyebrow uppercase">

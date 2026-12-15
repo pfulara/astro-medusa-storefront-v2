@@ -10,6 +10,7 @@ import Spinner from "@/components/ui/Spinner.astro";
 import { hintBase } from "@/components/ui/styles";
 import type { CheckoutPrefill } from "@/lib/checkout/prefill";
 import CheckoutDetailsForm from "./CheckoutDetailsForm.astro";
+import OrderConfirmDialog from "./OrderConfirmDialog.astro";
 
 /**
  * Checkout — a single page with three steps: 1. details and address, 2. shipping,
@@ -27,9 +28,11 @@ interface Props {
   prefill?: CheckoutPrefill | null;
   /** The mode places orders (Medusa); `false` — the demo ends at the summary. */
   placesOrders: boolean;
+  /** A browser agent (WebMCP) may place the order itself, without the confirmation dialog. */
+  agentOrders?: boolean;
 }
 
-const { prefill = null, placesOrders } = Astro.props;
+const { prefill = null, placesOrders, agentOrders = false } = Astro.props;
 
 const steps = [
   { id: "details", label: "Details" },
@@ -41,7 +44,7 @@ const numberClass =
   "flex size-8 shrink-0 items-center justify-center rounded-full border border-border-strong text-body-sm font-semibold tabular-nums";
 ---
 
-<div data-checkout data-state="loading" data-places-orders={placesOrders ? "true" : "false"} class="flex flex-col gap-6">
+<div data-checkout data-state="loading" data-places-orders={placesOrders ? "true" : "false"} data-agent-orders={placesOrders && agentOrders ? "true" : "false"} class="flex flex-col gap-6">
   <p data-checkout-notices role="status" class="text-body-sm empty:hidden"></p>
 
   <div data-checkout-state="loading" aria-busy="true" class="grid gap-10 lg:grid-cols-12">
@@ -284,6 +287,7 @@ const numberClass =
   </template>
 
   <CartLineTemplate variant="compact" />
+  {placesOrders && !agentOrders && <OrderConfirmDialog />}
 </div>
 
 <noscript>
@@ -291,7 +295,11 @@ const numberClass =
 </noscript>
 
 <script>
+  import { getModelContext } from "@/lib/webmcp/support";
   import { initCheckoutPage } from "./checkout-page";
 
-  initCheckoutPage();
+  const [checkout] = initCheckoutPage();
+  if (checkout && getModelContext()) {
+    void import("@/components/webmcp/checkout-tools").then((module) => module.registerCheckoutTools(checkout));
+  }
 </script>

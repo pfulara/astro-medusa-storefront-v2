@@ -13,6 +13,8 @@ import { defineConfig, devices } from "@playwright/test";
 
 const MOCK_PORT = 4410;
 const MEDUSA_DOWN_PORT = 4411;
+/** As `medusa-down`, with agents allowed to place orders (`WEBMCP_PLACE_ORDER=true`). */
+const AGENT_ORDERS_PORT = 4412;
 const UNREACHABLE_BACKEND = "http://127.0.0.1:9";
 
 const serverEnv = (port: number, extra: Record<string, string>): Record<string, string> => ({
@@ -30,6 +32,8 @@ export default defineConfig({
   reporter: [["list"]],
   use: {
     trace: "retain-on-failure",
+    // The browser ignores clicks during a page transition; motion itself is covered by page-transitions.spec.ts.
+    contextOptions: { reducedMotion: "reduce" },
   },
   projects: [
     {
@@ -47,6 +51,11 @@ export default defineConfig({
       testMatch: /medusa-down\/.*\.spec\.ts/,
       use: { ...devices["Desktop Chrome"], baseURL: `http://127.0.0.1:${MEDUSA_DOWN_PORT}` },
     },
+    {
+      name: "agent-orders",
+      testMatch: /agent-orders\/.*\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"], baseURL: `http://127.0.0.1:${AGENT_ORDERS_PORT}` },
+    },
   ],
   webServer: [
     {
@@ -59,7 +68,13 @@ export default defineConfig({
     {
       command: "node dist/server/entry.mjs",
       url: `http://127.0.0.1:${MEDUSA_DOWN_PORT}/style-guide`,
-      env: serverEnv(MEDUSA_DOWN_PORT, { BACKEND_URL: UNREACHABLE_BACKEND, PUBLISHABLE_KEY: "pk_e2e_test" }),
+      env: serverEnv(MEDUSA_DOWN_PORT, { BACKEND_URL: UNREACHABLE_BACKEND, PUBLISHABLE_KEY: "pk_e2e_test", WEBMCP_PLACE_ORDER: "" }),
+      reuseExistingServer: false,
+    },
+    {
+      command: "node dist/server/entry.mjs",
+      url: `http://127.0.0.1:${AGENT_ORDERS_PORT}/style-guide`,
+      env: serverEnv(AGENT_ORDERS_PORT, { BACKEND_URL: UNREACHABLE_BACKEND, PUBLISHABLE_KEY: "pk_e2e_test", WEBMCP_PLACE_ORDER: "true" }),
       reuseExistingServer: false,
     },
   ],

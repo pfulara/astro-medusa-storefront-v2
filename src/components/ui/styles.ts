@@ -9,7 +9,7 @@ export type ButtonSize = "sm" | "md" | "lg";
 
 export const buttonBase =
   "inline-flex items-center justify-center gap-2 rounded-full font-semibold whitespace-nowrap select-none " +
-  "transition-colors duration-200 " +
+  "transition-[color,background-color,border-color,scale] duration-200 motion-safe:active:scale-97 " +
   "disabled:pointer-events-none disabled:opacity-45 aria-disabled:pointer-events-none aria-disabled:opacity-45";
 
 export const buttonVariants: Record<ButtonVariant, string> = {

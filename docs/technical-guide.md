@@ -254,6 +254,16 @@ Archivo Variable (OFL, weights 100–900) through the built-in Astro **Fonts API
 - **Overlay:** the only pattern is `Drawer` on a native `<dialog>` (`showModal()`: focus trap, Esc, `inert` background, focus return). Opening: an element with `data-drawer-open="<id>"`; closing: `data-drawer-close`, Esc or a click on the backdrop.
 - **Forms:** every field requires an `id` and a `label`; `hint` and `error` are linked through `aria-describedby`, an error sets `aria-invalid`.
 
+### Motion
+
+All motion is CSS-first (`src/styles/global.css`) and runs only without `prefers-reduced-motion: reduce`.
+
+- **Page transitions** use native cross-document View Transitions (`@view-transition { navigation: auto }`): a short page fade with the header staying in place. `<ClientRouter />` is deliberately not used: every navigation is a full page load, and the component scripts (cart, checkout, 3D, WebMCP) rely on that. Browsers without support navigate as usual.
+- **Card → gallery**: `PageTransitions.astro` gives the shared name `product-media` to the clicked card and to the product gallery, only for the duration of a navigation (a product can be listed several times on a page, and names must be unique). Back navigation reverses it when the card is visible. `transitionTargetId` in `BaseLayout` delays the first frame until the target element is parsed.
+- **`.reveal`**: scroll-driven entrance; cards in a row follow each other. **`.enter-stagger`**: direct children enter in sequence on page load (hero, product information).
+- **Homepage scroll**: `.parallax` (campaign and editorial images), `.hero-drift` / `.hero-fade` (hero leaving the screen), `.rise` (section headings), `.frame-expand` (campaign banner). The footer wordmark (`.rise-letter`) moves on every page. Scroll-driven CSS without JS; browsers without `animation-timeline: view()` show static content. Write `animation-timeline: var(--timeline-view)`, not `view()`: the minifier breaks the literal value in the build. Cropping ancestors must use `overflow-clip`: `overflow-hidden` creates a scroll container and stops the animation.
+- **Feedback**: buttons shrink slightly when pressed; the bag counter pulses when the item count grows.
+
 ## High-level architecture
 
 ```text
@@ -798,6 +808,36 @@ The logic is in `src/lib/store/customer/returns.ts`. Returns are created by staf
 - Without `security.allowedDomains` Astro does not trust the `Host` header and compares `Origin` with `localhost`.
 - Browsers send `Sec-Fetch-Site: same-origin`, so forms work. A browser without this header (very old versions) would get 403.
 - If this is a problem, set `security.allowedDomains` to the store domain.
+
+## WebMCP (tools for browser agents)
+
+The store registers tools through the browser's WebMCP API (`document.modelContext`), so an agent working in the customer's tab can search, fill the bag and prepare the checkout without guessing the page structure. The tools use the same clients, endpoints and validation as the page, and the customer sees every change. Browsers without WebMCP only run a feature check.
+
+| Tool | Where | What it does |
+|---|---|---|
+| `search_products`, `get_product` | every page | catalog with filters; variants with ids, price and availability |
+| `open_page` | every page | opens one of the known store pages, never an arbitrary address |
+| `get_cart`, `add_to_cart`, `update_cart_item` | every page | the bag; quantity 0 removes an item |
+| `get_orders` | every page, signed-in customer | order list or one order, read-only |
+| `customize_sneaker`, `add_custom_design_to_cart` | product with the customizer | colors of the shoe parts; the design goes to the bag by `design_id` |
+| `get_checkout`, `set_delivery_details`, `select_shipping_option` | `/checkout` | state and steps of the checkout |
+| `select_payment_method`, `request_order_confirmation` | `/checkout`, Medusa mode only | payment method; asking the customer to place the order |
+| `place_order` | `/checkout`, Medusa mode with `WEBMCP_PLACE_ORDER=true` | places the order; replaces `request_order_confirmation` |
+
+**Placing an order.** By default no tool places an order. `request_order_confirmation` opens a dialog (`OrderConfirmDialog.astro`) and waits. After the customer's click the page loads the checkout again: if the items, address, delivery, payment or total changed, it shows the new data and asks again. While the dialog is open, other tools that change something return `awaiting_user`. The dialog cannot recognise an agent that controls the customer's mouse — that is up to the browser or the agent.
+
+**Orders placed by the agent.** `WEBMCP_PLACE_ORDER=true` (read at runtime, `src/lib/webmcp/agent-orders.ts`) replaces the dialog with `place_order`. Only the exact value `true` turns it on. The same checks apply: a complete checkout, the total given by the agent, and fresh data before the order — a change returns `checkout_changed` and nothing is ordered. The tool has `consequentialHint`, so the browser may ask the customer, but the store does not know whether it did. The setting decides which tool is offered; it is not an access control on `/api/checkout`.
+
+**Privacy.** `get_checkout` returns which contact fields are filled in, not their values. `get_orders` omits the email, address and phone. Tool input is not logged. Tools are not exposed to other origins.
+
+**Code.** `src/lib/webmcp/support.ts` and `register.ts` are the only modules that know the browser API — the W3C draft and the shipped API still differ. Definitions are in `src/lib/webmcp/tools/` (dependencies passed as arguments), the browser wiring in `src/components/webmcp/`. Read endpoints: `GET /api/catalog`, `/api/products/[handle]`, `/api/account/orders` (logic in `src/lib/webmcp/server/`). A tool returns errors as `{ ok: false, error }`, because the browser replaces exceptions with a general message.
+
+**Enabling.** The page must run on HTTPS or localhost.
+
+- Locally: Chrome with `chrome://flags/#enable-webmcp-testing`; DevTools → Application → WebMCP lists the tools and runs them.
+- Production: WebMCP is an origin trial. Register the domain with [Chrome](https://developer.chrome.com/docs/ai/webmcp) and Edge, and put the tokens, comma-separated, in `WEBMCP_ORIGIN_TRIAL_TOKENS`. Tokens expire and need renewing. Prerendered pages (404, style guide) use the value from the build.
+
+**Tests:** `tests/webmcp/`, `tests/cart/no-order-calls.test.ts` (no tool has its own path to order placement), E2E `e2e/mock/webmcp.spec.ts`, `e2e/medusa-down/webmcp.spec.ts` and `e2e/agent-orders/webmcp.spec.ts` on the browser's own API.
 
 ## Proposed implementation order
 
