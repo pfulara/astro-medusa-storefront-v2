@@ -1,6 +1,7 @@
 ---
 import "@/styles/global.css";
 import { Font } from "astro:assets";
+import { WEBMCP_ORIGIN_TRIAL_TOKENS } from "astro:env/server";
 import CartDrawer from "@/components/cart/CartDrawer.astro";
 import AccountIcon from "@/components/account/AccountIcon.astro";
 import CartIcon from "@/components/cart/CartIcon.astro";
@@ -57,6 +58,8 @@ const robots =
   noindex === "follow" ? "noindex, follow" : noindex ? "noindex, nofollow" : "index, follow, max-image-preview:large";
 // Pages excluded from the index do not point to a canonical version (no conflicting signals).
 const canonicalUrl = noindex ? null : (canonical ?? null);
+// WebMCP is an origin trial in Chrome and Edge; without a token the tools work only with a browser flag.
+const originTrialTokens = (WEBMCP_ORIGIN_TRIAL_TOKENS ?? "").split(",").map((token) => token.trim()).filter((token) => token !== "");
 ---
 
 <!doctype html>
@@ -64,6 +67,7 @@ const canonicalUrl = noindex ? null : (canonical ?? null);
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {originTrialTokens.map((token) => <meta http-equiv="origin-trial" content={token} />)}
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <meta name="robots" content={robots} />

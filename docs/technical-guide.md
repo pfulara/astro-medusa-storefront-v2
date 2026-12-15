@@ -799,6 +799,33 @@ The logic is in `src/lib/store/customer/returns.ts`. Returns are created by staf
 - Browsers send `Sec-Fetch-Site: same-origin`, so forms work. A browser without this header (very old versions) would get 403.
 - If this is a problem, set `security.allowedDomains` to the store domain.
 
+## WebMCP (tools for browser agents)
+
+The store registers tools through the browser's WebMCP API (`document.modelContext`), so an agent working in the customer's tab can search, fill the bag and prepare the checkout without guessing the page structure. The tools use the same clients, endpoints and validation as the page, and the customer sees every change. Browsers without WebMCP only run a feature check.
+
+| Tool | Where | What it does |
+|---|---|---|
+| `search_products`, `get_product` | every page | catalog with filters; variants with ids, price and availability |
+| `open_page` | every page | opens one of the known store pages, never an arbitrary address |
+| `get_cart`, `add_to_cart`, `update_cart_item` | every page | the bag; quantity 0 removes an item |
+| `get_orders` | every page, signed-in customer | order list or one order, read-only |
+| `customize_sneaker`, `add_custom_design_to_cart` | product with the customizer | colors of the shoe parts; the design goes to the bag by `design_id` |
+| `get_checkout`, `set_delivery_details`, `select_shipping_option` | `/checkout` | state and steps of the checkout |
+| `select_payment_method`, `request_order_confirmation` | `/checkout`, Medusa mode only | payment method; asking the customer to place the order |
+
+**Placing an order.** No tool places an order. `request_order_confirmation` opens a dialog (`OrderConfirmDialog.astro`) and waits. After the customer's click the page loads the checkout again: if the items, address, delivery, payment or total changed, it shows the new data and asks again. While the dialog is open, other tools that change something return `awaiting_user`. The dialog cannot recognise an agent that controls the customer's mouse — that is up to the browser or the agent.
+
+**Privacy.** `get_checkout` returns which contact fields are filled in, not their values. `get_orders` omits the email, address and phone. Tool input is not logged. Tools are not exposed to other origins.
+
+**Code.** `src/lib/webmcp/support.ts` and `register.ts` are the only modules that know the browser API — the W3C draft and the shipped API still differ. Definitions are in `src/lib/webmcp/tools/` (dependencies passed as arguments), the browser wiring in `src/components/webmcp/`. Read endpoints: `GET /api/catalog`, `/api/products/[handle]`, `/api/account/orders` (logic in `src/lib/webmcp/server/`). A tool returns errors as `{ ok: false, error }`, because the browser replaces exceptions with a general message.
+
+**Enabling.** The page must run on HTTPS or localhost.
+
+- Locally: Chrome with `chrome://flags/#enable-webmcp-testing`; DevTools → Application → WebMCP lists the tools and runs them.
+- Production: WebMCP is an origin trial. Register the domain with [Chrome](https://developer.chrome.com/docs/ai/webmcp) and Edge, and put the tokens, comma-separated, in `WEBMCP_ORIGIN_TRIAL_TOKENS`. Tokens expire and need renewing. Prerendered pages (404, style guide) use the value from the build.
+
+**Tests:** `tests/webmcp/`, `tests/cart/no-order-calls.test.ts` (no tool calls order placement), E2E `e2e/mock/webmcp.spec.ts` and `e2e/medusa-down/webmcp.spec.ts` on the browser's own API.
+
 ## Proposed implementation order
 
 1. Project foundation — Astro, TypeScript, Tailwind, tooling configuration.

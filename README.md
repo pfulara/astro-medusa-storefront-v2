@@ -17,6 +17,7 @@ The store works out of the box after cloning, using built-in demo data. Set two 
 - **Customer account.** With Medusa connected, customers register and sign in. They can view their orders and returns, edit their profile and address book, and Checkout is prefilled from the account. It works on an unmodified Medusa. In demo mode only a sign-in dialog is shown, explaining that accounts require Medusa.
 - **Cart and Checkout on the Store API.** Prices, totals, stock levels, shipping options and payment methods come from Medusa. The storefront recalculates nothing on its own.
 - **Order placement.** The customer picks shipping and a payment method (a single option is selected automatically), and "Place order" creates the order in Medusa and shows a confirmation page.
+- **Ready for browser agents (WebMCP).** In browsers with WebMCP, an agent can search the catalog, design a shoe, fill the bag and prepare the checkout using the store's own tools. The order is placed only by the customer, in a confirmation dialog. Details: [technical guide](docs/technical-guide.md#webmcp-tools-for-browser-agents).
 - **SEO from store data.** Titles, descriptions, canonical URLs, Open Graph, schema.org structured data (Product, Offer, Breadcrumb), `sitemap.xml` and `robots.txt`. Editors can override the title and description in Medusa metadata.
 - **Fast and accessible.** Server-side rendering, Three.js loaded only when the 3D view is opened, optimized images (webp, `srcset`), compressed models (brotli/gzip), keyboard and screen reader support, and `prefers-reduced-motion`.
 - **Secure.** Communication with Medusa goes only through the Astro server (the key never reaches the browser), 3D models are served through signed URLs, all input is validated, and no admin keys are used.
@@ -190,8 +191,9 @@ Technical details: [technical guide, "Customer account" section](docs/technical-
 | `PUBLISHABLE_KEY` | for `medusa` mode | Publishable key from the Store API. **Never** use an admin key or token. |
 | `SITE_URL` | recommended | Public store URL. Without it, canonical URLs, Open Graph, structured data and `sitemap.xml` are omitted. |
 | `MODEL_URL_SECRET` | recommended | Signing secret for 3D model URLs, shared by all instances. Without it, the server generates a random secret at startup and the URLs stop working after a restart. |
+| `WEBMCP_ORIGIN_TRIAL_TOKENS` | no | WebMCP origin trial tokens for your domain, comma-separated (Chrome, Edge). Without them agents see the store's tools only in browsers with WebMCP enabled by a flag. |
 
-Variables are read only on the server and never reach browser code.
+Variables are read only on the server. Only the WebMCP tokens are, by design, part of the page.
 
 ## Deployment
 
