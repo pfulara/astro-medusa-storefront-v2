@@ -44,7 +44,7 @@ export const FIELD_MAX_LENGTH: Record<CheckoutField, number> = {
   phone: 20,
 };
 
-const OPTIONAL_FIELDS: ReadonlySet<CheckoutField> = new Set(["address2", "phone"]);
+export const OPTIONAL_CHECKOUT_FIELDS: ReadonlySet<CheckoutField> = new Set(["address2", "phone"]);
 
 const REQUIRED_MESSAGES: Record<CheckoutField, string> = {
   email: "Enter your email address.",
@@ -95,7 +95,7 @@ function clean(value: string): string {
 }
 
 function validateField(field: CheckoutField, value: string, countryCode: string, countries: readonly string[]): string | null {
-  if (value.length === 0) return OPTIONAL_FIELDS.has(field) ? null : REQUIRED_MESSAGES[field];
+  if (value.length === 0) return OPTIONAL_CHECKOUT_FIELDS.has(field) ? null : REQUIRED_MESSAGES[field];
   if (value.length > FIELD_MAX_LENGTH[field]) {
     return `${FIELD_LABELS[field]} can be up to ${FIELD_MAX_LENGTH[field]} characters long.`;
   }

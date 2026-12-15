@@ -10,6 +10,7 @@ import Spinner from "@/components/ui/Spinner.astro";
 import { hintBase } from "@/components/ui/styles";
 import type { CheckoutPrefill } from "@/lib/checkout/prefill";
 import CheckoutDetailsForm from "./CheckoutDetailsForm.astro";
+import OrderConfirmDialog from "./OrderConfirmDialog.astro";
 
 /**
  * Checkout — a single page with three steps: 1. details and address, 2. shipping,
@@ -284,6 +285,7 @@ const numberClass =
   </template>
 
   <CartLineTemplate variant="compact" />
+  {placesOrders && <OrderConfirmDialog />}
 </div>
 
 <noscript>
@@ -291,7 +293,11 @@ const numberClass =
 </noscript>
 
 <script>
+  import { getModelContext } from "@/lib/webmcp/support";
   import { initCheckoutPage } from "./checkout-page";
 
-  initCheckoutPage();
+  const [checkout] = initCheckoutPage();
+  if (checkout && getModelContext()) {
+    void import("@/components/webmcp/checkout-tools").then((module) => module.registerCheckoutTools(checkout));
+  }
 </script>

@@ -1,0 +1,57 @@
+---
+import Button from "@/components/ui/Button.astro";
+import { hintBase } from "@/components/ui/styles";
+
+/**
+ * Order confirmation requested by a browser agent (WebMCP). The agent prepares
+ * the checkout, but only the customer's click in this dialog places the order.
+ * Filled in by `order-confirm.ts`. A modal <dialog>: Esc and “Cancel” decline,
+ * and the focus starts on the safe choice.
+ */
+---
+
+<dialog
+  data-order-confirm
+  aria-labelledby="order-confirm-title"
+  aria-describedby="order-confirm-hint"
+  class="order-confirm m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-lg bg-surface p-6 text-fg shadow-overlay"
+>
+  <div class="flex flex-col gap-5">
+    <div class="flex flex-col gap-2">
+      <h2 id="order-confirm-title" class="text-h4">Place this order?</h2>
+      <p id="order-confirm-hint" class={hintBase}>
+        Your assistant prepared this order. Nothing is ordered until you choose “Place order”.
+      </p>
+    </div>
+    <p data-slot="changed" role="alert" hidden class="rounded-md border border-danger p-3 text-body-sm text-danger">
+      Your order changed in the meantime. Please check the details again.
+    </p>
+    <ul data-slot="items" aria-label="Items in your order" class="flex flex-col gap-2 text-body-sm"></ul>
+    <dl class="grid gap-4 border-t border-border pt-4 text-body-sm sm:grid-cols-2">
+      <div class="flex min-w-0 flex-col gap-1">
+        <dt class="font-semibold">Contact</dt>
+        <dd data-slot="email" class="break-words text-fg-muted"></dd>
+      </div>
+      <div class="flex min-w-0 flex-col gap-1">
+        <dt class="font-semibold">Deliver to</dt>
+        <dd><address data-slot="address" class="flex flex-col break-words not-italic text-fg-muted"></address></dd>
+      </div>
+      <div class="flex flex-col gap-1">
+        <dt class="font-semibold">Delivery</dt>
+        <dd data-slot="shipping" class="text-fg-muted"></dd>
+      </div>
+      <div class="flex flex-col gap-1">
+        <dt class="font-semibold">Payment</dt>
+        <dd data-slot="payment" class="text-fg-muted"></dd>
+      </div>
+    </dl>
+    <p class="flex justify-between gap-4 border-t border-border pt-4 text-body font-semibold">
+      <span>Total</span>
+      <span data-slot="total" class="tabular-nums"></span>
+    </p>
+    <div class="flex flex-wrap justify-end gap-3">
+      <Button variant="outline" data-order-confirm-cancel autofocus>Cancel</Button>
+      <Button data-order-confirm-submit>Place order</Button>
+    </div>
+  </div>
+</dialog>

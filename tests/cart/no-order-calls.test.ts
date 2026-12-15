@@ -100,6 +100,17 @@ describe("no calls that finalize an order / payment", () => {
     expect(sources["/src/lib/store/adapters/mock/checkout.ts"]).toMatch(/placesOrders: false/);
   });
 
+  it("WebMCP: tools only ask for confirmation — the order is placed by the checkout page", () => {
+    const users = Object.entries(sources).filter(([, source]) => source.includes("placeOrderRequest"));
+    expect(users.map(([path]) => path).sort()).toEqual([
+      "/src/components/checkout/checkout-client.ts",
+      "/src/components/checkout/checkout-page.ts",
+    ]);
+    const tools = Object.entries(sources).filter(([path]) => /\/webmcp\//.test(path));
+    expect(tools.length).toBeGreaterThan(5);
+    for (const [path, source] of tools) expect(source, path).not.toMatch(/place-order|\/api\/checkout/);
+  });
+
   it("the checkout protocol has only known actions", () => {
     const protocol = sources["/src/lib/checkout/protocol.ts"] ?? "";
     const actions = [...protocol.matchAll(/action: "([a-z-]+)"/g)].map((match) => match[1]);

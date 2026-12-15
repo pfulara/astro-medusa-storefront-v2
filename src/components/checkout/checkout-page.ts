@@ -1,6 +1,10 @@
 import { itemCountLabel, renderLine } from "@/components/cart/cart-render";
 import { parseCheckoutPrefill, type CheckoutPrefill } from "@/lib/checkout/prefill";
-import type { CheckoutErrorResponse, CheckoutSuccessResponse } from "@/lib/checkout/protocol";
+import { readCartUpdate } from "@/components/cart/cart-client";
+import { CART_UPDATED_EVENT } from "@/lib/cart/protocol";
+import type { CartView } from "@/lib/cart/view";
+import type { CheckoutController, OrderDecision, StepResult } from "@/lib/checkout/controller";
+import type { CheckoutErrorResponse, CheckoutOrderResponse, CheckoutSuccessResponse } from "@/lib/checkout/protocol";
 import type { CheckoutDetailsView, CheckoutView, ShippingOptionView } from "@/lib/checkout/view";
 import {
   CHECKOUT_FIELDS,
@@ -12,7 +16,9 @@ import {
   type CheckoutFormValues,
 } from "@/lib/store/checkout/details";
 import type { CartNotice } from "@/lib/store/types";
+import { plainText } from "@/lib/webmcp/result";
 import { checkoutRequest, placeOrderRequest } from "./checkout-client";
+import { askForConfirmation, type ConfirmData, type ConfirmStep } from "./order-confirm";
 
 /**
  * Checkout page (CheckoutView.astro). The view is rendered solely
@@ -63,12 +69,22 @@ function readPrefill(root: ParentNode): CheckoutPrefill | null {
   }
 }
 
-function initCheckout(root: HTMLElement): void {
+/** Cart contents without totals: the cart and the checkout may present totals differently (delivery). */
+function cartKey(cart: CartView): string {
+  return JSON.stringify(cart.items.map((item) => [item.id, item.quantity, item.total]));
+}
+
+const STALE_VIEW: StepResult = {
+  ok: false,
+  error: { code: "checkout_incomplete", message: "The checkout isn't ready for this step." },
+};
+
+function initCheckout(root: HTMLElement): CheckoutController | null {
   const form = root.querySelector<HTMLFormElement>("form[data-details-form]");
   const lineTemplate = root.querySelector<HTMLTemplateElement>("template[data-cart-line-template='compact']");
   const optionTemplate = root.querySelector<HTMLTemplateElement>("template[data-shipping-option-template]");
   const paymentTemplate = root.querySelector<HTMLTemplateElement>("template[data-payment-method-template]");
-  if (!form || !lineTemplate || !optionTemplate || !paymentTemplate) return;
+  if (!form || !lineTemplate || !optionTemplate || !paymentTemplate) return null;
   // Stable references for nested functions (TypeScript does not narrow types in closures).
   const detailsForm: HTMLFormElement = form;
 
@@ -76,7 +92,7 @@ function initCheckout(root: HTMLElement): void {
   const detailsSection = root.querySelector<HTMLElement>("[data-step='details']");
   const shippingSection = root.querySelector<HTMLElement>("[data-step='shipping']");
   const reviewSection = root.querySelector<HTMLElement>("[data-step='review']");
-  if (!detailsSection || !shippingSection || !reviewSection) return;
+  if (!detailsSection || !shippingSection || !reviewSection) return null;
 
   let view: CheckoutView | null = null;
   /** The form opened for editing despite saved data. */
@@ -90,10 +106,14 @@ function initCheckout(root: HTMLElement): void {
   /** Shipping option selected automatically (the only one available) — only one attempt per option. */
   let autoShippingTried: string | null = null;
   let placingOrder = false;
+  let pageState: PageState = "loading";
+  /** The automatic shipping selection in progress (also when it was started by a reload). */
+  let automaticStep: Promise<unknown> = Promise.resolve();
 
   /* ---------- Page states ---------- */
 
   function setState(state: PageState): void {
+    pageState = state;
     root.dataset["state"] = state;
     for (const panel of root.querySelectorAll<HTMLElement>("[data-checkout-state]")) {
       panel.hidden = panel.dataset["checkoutState"] !== state;
@@ -212,17 +232,18 @@ function initCheckout(root: HTMLElement): void {
     else element.removeAttribute("aria-busy");
   }
 
-  async function submitDetails(): Promise<void> {
+  async function submitDetails(): Promise<StepResult> {
     CHECKOUT_FIELDS.forEach((field) => touched.add(field));
     const values = formValues();
     const result = validateCheckoutDetails(values, countryCodes());
     if (!result.ok) {
       showFieldErrors(result.errors);
       const count = Object.keys(result.errors).length;
-      showFormAlert(`Please check ${count === 1 ? "1 field" : `${count} fields`} below.`);
+      const message = `Please check ${count === 1 ? "1 field" : `${count} fields`} below.`;
+      showFormAlert(message);
       const first = CHECKOUT_FIELDS.find((field) => result.errors[field] !== undefined);
       if (first) control(first)?.focus();
-      return;
+      return { ok: false, error: { code: "invalid_input", message, fieldErrors: result.errors } };
     }
     showFieldErrors({});
     showFormAlert(null);
@@ -238,13 +259,14 @@ function initCheckout(root: HTMLElement): void {
         if (first) control(first)?.focus();
       }
       showFormAlert(response.error.message);
-      return;
+      return response;
     }
     editingDetails = false;
     touched.clear();
     apply(response);
     announce("Details saved. Choose a delivery option.");
     root.querySelector<HTMLElement>("#checkout-step-shipping-title")?.focus();
+    return { ok: true };
   }
 
   detailsForm.addEventListener("submit", (event) => {
@@ -341,7 +363,7 @@ function initCheckout(root: HTMLElement): void {
   });
 
   /** `auto` — selection without user action: no focus move. */
-  async function chooseShipping(optionId: string, auto = false): Promise<void> {
+  async function chooseShipping(optionId: string, auto = false): Promise<StepResult> {
     const fieldset = root.querySelector<HTMLFieldSetElement>("[data-shipping-options]");
     const error = root.querySelector<HTMLElement>("[data-shipping-error]");
     if (fieldset) {
@@ -359,12 +381,13 @@ function initCheckout(root: HTMLElement): void {
         error.textContent = response.error.message;
         error.hidden = false;
       }
-      return;
+      return response;
     }
     apply(response);
     const total = response.checkout.summary?.total;
     announce(total ? `Delivery updated. Your total is ${total}.` : "Delivery updated.");
     if (!auto) root.querySelector<HTMLInputElement>(`[data-shipping-list] input[value="${CSS.escape(optionId)}"]`)?.focus();
+    return { ok: true };
   }
 
   /* ---------- Payments, summary, steps ---------- */
@@ -426,10 +449,10 @@ function initCheckout(root: HTMLElement): void {
     hint.textContent = missing ?? "By placing the order you confirm the items, delivery and total above.";
   }
 
-  async function submitOrder(): Promise<void> {
+  async function submitOrder(): Promise<CheckoutOrderResponse | CheckoutErrorResponse | null> {
     const button = root.querySelector<HTMLButtonElement>("[data-place-order-submit]");
     const error = root.querySelector<HTMLElement>("[data-place-order-error]");
-    if (!button || selectedPayment === null || placingOrder) return;
+    if (!button || selectedPayment === null || placingOrder) return null;
     placingOrder = true;
     setBusy(button, true);
     if (error) error.hidden = true;
@@ -437,8 +460,9 @@ function initCheckout(root: HTMLElement): void {
     const response = await placeOrderRequest(selectedPayment);
     if (response.ok) {
       announce(`Order ${response.order.displayId} placed.`);
-      window.location.assign(response.redirect);
-      return;
+      // After the current task: whoever waits for the result gets it before the page unloads.
+      window.setTimeout(() => window.location.assign(response.redirect));
+      return response;
     }
     placingOrder = false;
     setBusy(button, false);
@@ -452,6 +476,7 @@ function initCheckout(root: HTMLElement): void {
     } else if (view) {
       renderPlaceOrder(view);
     }
+    return response;
   }
 
   root.querySelector("[data-place-order-submit]")?.addEventListener("click", () => void submitOrder());
@@ -531,7 +556,7 @@ function initCheckout(root: HTMLElement): void {
     const only = available[0];
     if (available.length !== 1 || !only || autoShippingTried === only.id) return;
     autoShippingTried = only.id;
-    void chooseShipping(only.id, true);
+    automaticStep = chooseShipping(only.id, true);
   }
 
   function apply(response: CheckoutSuccessResponse | CheckoutErrorResponse): void {
@@ -569,17 +594,136 @@ function initCheckout(root: HTMLElement): void {
     validateTouched();
   });
 
+  async function reload(): Promise<void> {
+    apply(await checkoutRequest({ action: "load" }));
+  }
+
   root.querySelector("[data-checkout-retry]")?.addEventListener("click", () => {
     setState("loading");
-    void checkoutRequest({ action: "load" }).then(apply);
+    void reload();
   });
 
-  void checkoutRequest({ action: "load" }).then(apply);
+  // The cart changed outside the checkout (another tab, a WebMCP tool) — the summary must not show old totals.
+  document.addEventListener(CART_UPDATED_EVENT, (event) => {
+    const cart = readCartUpdate(event)?.cart;
+    if (!cart || placingOrder || pageState === "loading" || pageState === "error") return;
+    if (cartKey(cart) !== (view ? cartKey(view.cart) : "[]")) automaticStep = reload();
+  });
+
+  /* ---------- Order confirmation requested by an agent ---------- */
+
+  function confirmData(): ConfirmData | null {
+    const method = view?.paymentMethods.find((candidate) => candidate.id === selectedPayment);
+    // After a failed reload `view` still holds the previous data — it must not be confirmed.
+    if (pageState !== "ready" || !view?.review || editingDetails || !method) return null;
+    return {
+      items: view.cart.items.map((item) => ({
+        title: item.productTitle,
+        variant: [item.variantLabel, item.design ? `design ${item.design.designId}` : null].filter(Boolean).join(" · ") || null,
+        quantity: item.quantity,
+        total: item.total,
+      })),
+      review: view.review,
+      payment: { id: method.id, label: method.label },
+    };
+  }
+
+  async function requestOrder(expectedTotal: string, signal: AbortSignal): Promise<OrderDecision> {
+    const dialog = root.querySelector<HTMLDialogElement>("dialog[data-order-confirm]");
+    const failed = (code: string, message: string): OrderDecision => ({ status: "failed", error: { code, message } });
+    if (!placesOrders || !dialog) return failed("not_available", "This demo store does not place orders.");
+    if (dialog.open || placingOrder) return failed("awaiting_user", "The user is already deciding about this order.");
+    let shown = confirmData();
+    if (!shown) {
+      return failed("checkout_incomplete", "Complete the delivery details, the delivery option and the payment method first.");
+    }
+    const total = plainText(shown.review.summary.total);
+    if (total !== plainText(expectedTotal)) {
+      return failed("total_mismatch", `The order total is ${total}. Tell the user before asking for confirmation.`);
+    }
+
+    // The customer confirms exactly what they see: fresh data is compared before the order is placed.
+    const onConfirm = async (): Promise<ConfirmStep<OrderDecision>> => {
+      await reload();
+      await automaticStep;
+      const fresh = confirmData();
+      if (!fresh) return { kind: "done", result: failed("checkout_incomplete", "The checkout changed and needs to be completed again.") };
+      if (signal.aborted) return { kind: "done", result: { status: "cancelled" } };
+      if (JSON.stringify(fresh) !== JSON.stringify(shown)) {
+        shown = fresh;
+        return { kind: "changed", data: fresh };
+      }
+      const response = await submitOrder();
+      if (!response) return { kind: "done", result: failed("checkout_incomplete", "The checkout isn't ready for this step.") };
+      if (!response.ok) return { kind: "done", result: { status: "failed", error: response.error } };
+      return { kind: "done", result: { status: "placed", displayId: response.order.displayId, total: plainText(fresh.review.summary.total) } };
+    };
+    const outcome = await askForConfirmation(dialog, shown, signal, onConfirm);
+    return outcome.kind === "done" ? outcome.result : { status: outcome.kind };
+  }
+
+  const firstLoad = reload();
+
+  return {
+    placesOrders,
+    async settled() {
+      await firstLoad;
+      await automaticStep;
+      // A reload may have started the shipping selection.
+      await automaticStep;
+    },
+    snapshot: () => {
+      const values = formValues();
+      return {
+        state: pageState,
+        view,
+        editingDetails: view !== null && (view.details === null || editingDetails),
+        filledFields: CHECKOUT_FIELDS.filter((field) => values[field].trim() !== ""),
+        selectedPayment,
+        placesOrders,
+      };
+    },
+    async submitDetails(values) {
+      if (!view) return STALE_VIEW;
+      // The form is open during the change — the customer sees the values and any errors.
+      editingDetails = true;
+      for (const field of CHECKOUT_FIELDS) {
+        const input = control(field);
+        const value = values[field];
+        if (input && value !== undefined) input.value = field === "countryCode" ? value.toLowerCase() : value;
+      }
+      updatePostalHint();
+      render();
+      return submitDetails();
+    },
+    async selectShipping(optionId) {
+      if (!view || editingDetails || view.shipping.status !== "ready") {
+        return { ok: false, error: { code: "checkout_incomplete", message: "Save the delivery details first." } };
+      }
+      if (!view.shipping.options.some((option) => option.id === optionId && option.available)) {
+        return { ok: false, error: { code: "shipping_unavailable", message: "This delivery option is not available. Use an id from shipping_options." } };
+      }
+      return chooseShipping(optionId, true);
+    },
+    selectPayment(methodId) {
+      if (!view) return STALE_VIEW;
+      if (!view.paymentMethods.some((method) => method.id === methodId)) {
+        return { ok: false, error: { code: "invalid_input", message: "Unknown payment method. Use an id from payment_methods." } };
+      }
+      selectedPayment = methodId;
+      render();
+      return { ok: true };
+    },
+    requestOrder,
+  };
 }
 
-export function initCheckoutPage(): void {
+export function initCheckoutPage(): CheckoutController[] {
+  const controllers: CheckoutController[] = [];
   for (const root of document.querySelectorAll<HTMLElement>("[data-checkout]:not([data-checkout-ready])")) {
     root.dataset["checkoutReady"] = "";
-    initCheckout(root);
+    const controller = initCheckout(root);
+    if (controller) controllers.push(controller);
   }
+  return controllers;
 }
