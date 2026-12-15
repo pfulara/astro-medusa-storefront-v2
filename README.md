@@ -10,7 +10,7 @@ The store works out of the box after cloning, using built-in demo data. Set two 
 
 ## Features
 
-- **3D customizer in the browser.** Rotate, zoom, color individual shoe zones, pick ready-made colorways and reset. Every design gets a stable identifier (`designId`), is stored on the cart line item and survives a page refresh. Changing the look does not change the price.
+- **3D customizer in the browser.** Rotate, zoom, color individual shoe zones, pick ready-made colorways and reset. Every design gets a stable identifier (`designId`), is stored on the cart line item and survives a page refresh. A custom design costs the same as the base variant, unless the product has ["Custom" variants](#3-add-metadata-optional) with their own price.
 - **3D models straight from the Medusa admin.** Paste a `.glb` file URL into the product metadata. The store recognizes the shoe parts by mesh names and enables the customizer with a default palette. Draco and meshopt models are supported.
 - **Works without a backend.** If the Medusa variables are missing, the store uses local data: 13 products, categories, collections and shipping options. When Medusa is configured but not responding, the store shows an error and **never swaps in demo data**.
 - **Full catalog.** Search, filters (category, color, size, availability), sorting and pagination, all stored in the URL. Filters also work without JavaScript.
