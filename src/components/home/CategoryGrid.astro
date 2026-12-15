@@ -37,7 +37,7 @@ const dense = tileCount === 5;
               // The last tile without a pair on mobile (2 columns) takes the full width in a landscape ratio.
               const spansRow = index === result.data.length - 1 && result.data.length % 2 === 1;
               return (
-              <li class:list={["reveal", spansRow && "col-span-2 lg:col-span-1"]}>
+              <li class:list={["reveal", spansRow && "col-span-2 lg:col-span-1"]} style={`--reveal-index: ${index}`}>
                 <a
                   href={getCategoryHref(tile.category)}
                   class:list={[

@@ -254,6 +254,16 @@ Archivo Variable (OFL, weights 100–900) through the built-in Astro **Fonts API
 - **Overlay:** the only pattern is `Drawer` on a native `<dialog>` (`showModal()`: focus trap, Esc, `inert` background, focus return). Opening: an element with `data-drawer-open="<id>"`; closing: `data-drawer-close`, Esc or a click on the backdrop.
 - **Forms:** every field requires an `id` and a `label`; `hint` and `error` are linked through `aria-describedby`, an error sets `aria-invalid`.
 
+### Motion
+
+All motion is CSS-first (`src/styles/global.css`) and runs only without `prefers-reduced-motion: reduce`.
+
+- **Page transitions** use native cross-document View Transitions (`@view-transition { navigation: auto }`): a short page fade with the header staying in place. `<ClientRouter />` is deliberately not used: every navigation is a full page load, and the component scripts (cart, checkout, 3D, WebMCP) rely on that. Browsers without support navigate as usual.
+- **Card → gallery**: `PageTransitions.astro` gives the shared name `product-media` to the clicked card and to the product gallery, only for the duration of a navigation (a product can be listed several times on a page, and names must be unique). Back navigation reverses it when the card is visible. `transitionTargetId` in `BaseLayout` delays the first frame until the target element is parsed.
+- **`.reveal`**: scroll-driven entrance; cards in a row follow each other. **`.enter-stagger`**: direct children enter in sequence on page load (hero, product information).
+- **Homepage scroll**: `.parallax` (campaign and editorial images), `.hero-drift` / `.hero-fade` (hero leaving the screen), `.rise` (section headings), `.frame-expand` (campaign banner). The footer wordmark (`.rise-letter`) moves on every page. Scroll-driven CSS without JS; browsers without `animation-timeline: view()` show static content. Write `animation-timeline: var(--timeline-view)`, not `view()`: the minifier breaks the literal value in the build. Cropping ancestors must use `overflow-clip`: `overflow-hidden` creates a scroll container and stops the animation.
+- **Feedback**: buttons shrink slightly when pressed; the bag counter pulses when the item count grows.
+
 ## High-level architecture
 
 ```text

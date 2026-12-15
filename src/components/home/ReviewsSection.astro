@@ -28,8 +28,8 @@ const hasReviews = result.status === "ok" && result.data.length > 0;
           <SectionError title="We couldn't load reviews" error={result.error} />
         ) : (
           <ul class="grid gap-4 md:grid-cols-3 md:gap-6">
-            {result.data.map(({ review, product }) => (
-              <li class="reveal">
+            {result.data.map(({ review, product }, index) => (
+              <li class="reveal" style={`--reveal-index: ${index}`}>
                 <figure class="flex h-full flex-col gap-5 rounded-lg border border-border bg-bg p-6 sm:p-8">
                   <Rating rating={review.rating} />
                   <blockquote class="flex flex-1 flex-col gap-3">

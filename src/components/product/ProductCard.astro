@@ -41,13 +41,14 @@ const meta = [category, colors.length > 1 ? `${colors.length} colours` : null].f
   one focus stop per card and a proper link name for screen readers.
 -->
 <article
+  data-product-card
   class:list={[
     "group relative flex flex-col gap-4 rounded-lg",
     "has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-focus",
     className,
   ]}
 >
-  <div class="relative aspect-4/5 overflow-hidden rounded-lg bg-surface-muted">
+  <div data-card-media class="relative aspect-4/5 overflow-hidden rounded-lg bg-surface-muted">
     {
       product.thumbnail ? (
         <ResponsiveImage

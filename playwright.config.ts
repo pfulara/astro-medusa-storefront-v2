@@ -32,6 +32,8 @@ export default defineConfig({
   reporter: [["list"]],
   use: {
     trace: "retain-on-failure",
+    // The browser ignores clicks during a page transition; motion itself is covered by page-transitions.spec.ts.
+    contextOptions: { reducedMotion: "reduce" },
   },
   projects: [
     {

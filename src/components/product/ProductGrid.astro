@@ -26,7 +26,7 @@ const layout = layouts[columns];
 <ul class:list={["grid gap-x-4 gap-y-10 md:gap-x-6", layout.grid, className]}>
   {
     products.map((product, index) => (
-      <li class="reveal">
+      <li class="reveal" style={`--reveal-index: ${index % columns}`}>
         <ProductCard
           product={product}
           headingLevel={headingLevel}

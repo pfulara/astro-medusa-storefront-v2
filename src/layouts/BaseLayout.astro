@@ -7,6 +7,7 @@ import AccountIcon from "@/components/account/AccountIcon.astro";
 import CartIcon from "@/components/cart/CartIcon.astro";
 import Footer from "@/components/layout/Footer.astro";
 import Header from "@/components/layout/Header.astro";
+import PageTransitions from "@/components/layout/PageTransitions.astro";
 import { mainNavigation, siteDescription, siteLocale, siteName, siteOgLocale, siteThemeColor } from "@/config/site";
 import { serializeJsonLd, type JsonLd, type MetaProperty } from "@/lib/seo/core";
 import type { SocialImage } from "@/lib/seo/social-image";
@@ -37,6 +38,8 @@ interface Props {
   next?: string | null;
   /** schema.org structured data blocks. */
   jsonLd?: readonly JsonLd[];
+  /** Id of the element the page transition needs in the first frame (PageTransitions.astro). */
+  transitionTargetId?: string;
 }
 
 const {
@@ -52,6 +55,7 @@ const {
   prev,
   next,
   jsonLd = [],
+  transitionTargetId,
 } = Astro.props;
 const fullTitle = !brandTitle || title === siteName ? title : `${title} — ${siteName}`;
 const robots =
@@ -102,6 +106,7 @@ const originTrialTokens = (WEBMCP_ORIGIN_TRIAL_TOKENS ?? "").split(",").map((tok
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <meta name="generator" content={Astro.generator} />
     <Font cssVariable="--font-archivo" preload />
+    <PageTransitions awaitId={transitionTargetId} />
     {jsonLd.map((data) => <script is:inline type="application/ld+json" set:html={serializeJsonLd(data)} />)}
   </head>
   <body>

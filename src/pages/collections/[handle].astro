@@ -58,6 +58,7 @@ const seo =
   next={seo?.next}
   ogImage={seo?.ogImage}
   jsonLd={seo?.jsonLd}
+  transitionTargetId={data.status === "ok" ? "catalog-results" : undefined}
 >
   {
     data.status === "not_found" ? (

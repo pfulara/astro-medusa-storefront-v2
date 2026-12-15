@@ -3,6 +3,11 @@
 
 @layer base {
   :root {
+    /*
+     * Use this variable instead of `animation-timeline: view()`: the CSS minifier merges the literal
+     * value into the `animation` shorthand, which browsers reject — the animation is lost in the build.
+     */
+    --timeline-view: view();
     color-scheme: light;
     scroll-padding-top: calc(var(--spacing-header) + 1rem);
   }
@@ -115,6 +120,17 @@
     }
   }
 
+  /*
+   * The Photos | 3D switch is revealed by a script; its space is reserved up front so the
+   * gallery below does not jump (also in the middle of a page transition).
+   */
+  @media (scripting: enabled) {
+    [data-media-tablist][hidden] {
+      display: inline-flex !important;
+      visibility: hidden;
+    }
+  }
+
   .order-confirm::backdrop {
     background-color: rgb(22 21 19 / 0.45);
   }
@@ -153,6 +169,67 @@
   }
 }
 
+@keyframes enter-up {
+  from {
+    opacity: 0;
+    translate: 0 0.75rem;
+  }
+}
+
+@keyframes parallax {
+  from {
+    translate: 0 -6%;
+  }
+  to {
+    translate: 0 6%;
+  }
+}
+
+/* Text sliding out from behind its own bottom edge; negative insets leave room for descenders. */
+@keyframes rise {
+  from {
+    translate: 0 100%;
+    clip-path: inset(-10% -10% 100% -10%);
+  }
+  to {
+    translate: 0 0;
+    clip-path: inset(-10% -10% -20% -10%);
+  }
+}
+
+@keyframes frame-expand {
+  from {
+    clip-path: inset(0 5% round 2rem);
+  }
+  to {
+    clip-path: inset(0 0 round var(--radius-xl));
+  }
+}
+
+@keyframes hero-drift {
+  to {
+    translate: 0 18%;
+  }
+}
+
+@keyframes hero-fade {
+  to {
+    opacity: 0.2;
+  }
+}
+
+@keyframes page-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+  }
+}
+
 @keyframes media-settle {
   from {
     scale: 1.06;
@@ -167,13 +244,112 @@
     @supports (animation-timeline: view()) {
       .reveal {
         animation: reveal-up linear both;
-        animation-timeline: view();
-        animation-range: entry 0% entry 35%;
+        animation-timeline: var(--timeline-view);
+        /* Neighboring cards in a row follow each other (`--reveal-index` from ProductGrid). */
+        animation-range: entry calc(var(--reveal-index, 0) * 5%) entry calc(35% + var(--reveal-index, 0) * 5%);
       }
+    }
+
+    /* Content entering on page load: the direct children follow each other. */
+    .enter-stagger > * {
+      animation: enter-up 500ms var(--ease-out-quint) backwards;
+    }
+
+    .enter-stagger > :nth-child(2) {
+      animation-delay: 60ms;
+    }
+
+    .enter-stagger > :nth-child(3) {
+      animation-delay: 120ms;
+    }
+
+    .enter-stagger > :nth-child(n + 4) {
+      animation-delay: 180ms;
     }
 
     .media-settle {
       animation: media-settle 1.8s var(--ease-out-quint) both;
     }
+
+    /*
+     * Scroll-driven motion (no JS). `view()` follows the nearest scroll container, and
+     * `overflow: hidden` creates one — ancestors that crop must use `overflow-clip`.
+     */
+    @supports (animation-timeline: view()) {
+      /* Image moving slower than its frame; the scale covers the shift, so no edge shows. */
+      .parallax {
+        scale: 1.14;
+        animation: parallax linear both;
+        animation-timeline: var(--timeline-view);
+      }
+
+      /* Section headings. */
+      .rise {
+        animation: rise var(--ease-out-quint) both;
+        animation-timeline: var(--timeline-view);
+        animation-range: entry 0% cover 25%;
+      }
+
+      /* Footer wordmark, letter by letter; it must finish within `entry`, as the page ends right below. */
+      .rise-letter {
+        animation: rise ease-out both;
+        animation-timeline: var(--timeline-view);
+        animation-range: entry calc(5% + var(--letter-index, 0) * 7%) entry calc(60% + var(--letter-index, 0) * 7%);
+      }
+
+      /* Campaign banner widening to its full width. */
+      .frame-expand {
+        animation: frame-expand ease-out both;
+        animation-timeline: var(--timeline-view);
+        animation-range: entry 0% cover 40%;
+      }
+
+      /* Hero leaving the screen: the image lags behind and the text fades. */
+      .hero-drift {
+        animation:
+          media-settle 1.8s var(--ease-out-quint) both,
+          hero-drift linear both;
+        animation-timeline: auto, var(--timeline-view);
+        animation-range: normal, exit-crossing 0% exit-crossing 100%;
+      }
+
+      .hero-fade {
+        animation: hero-fade linear both;
+        animation-timeline: var(--timeline-view);
+        animation-range: exit-crossing 40% exit-crossing 100%;
+      }
+    }
+  }
+}
+
+/*
+ * Page transitions (PageTransitions.astro): a short fade of the page, a header that stays
+ * in place, and the product image growing from the card into the gallery (`product-media`).
+ * The browser ignores clicks while a transition runs, so keep the durations short.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+
+  .site-header {
+    view-transition-name: site-header;
+  }
+
+  ::view-transition {
+    background-color: var(--color-bg);
+  }
+
+  ::view-transition-old(root) {
+    animation: page-out 120ms ease-in both;
+  }
+
+  ::view-transition-new(root) {
+    animation: page-in 220ms 40ms ease-out both;
+  }
+
+  ::view-transition-group(product-media) {
+    animation-duration: 400ms;
+    animation-timing-function: var(--ease-out-quint);
   }
 }
