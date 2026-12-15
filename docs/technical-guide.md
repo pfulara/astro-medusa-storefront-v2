@@ -812,8 +812,11 @@ The store registers tools through the browser's WebMCP API (`document.modelConte
 | `customize_sneaker`, `add_custom_design_to_cart` | product with the customizer | colors of the shoe parts; the design goes to the bag by `design_id` |
 | `get_checkout`, `set_delivery_details`, `select_shipping_option` | `/checkout` | state and steps of the checkout |
 | `select_payment_method`, `request_order_confirmation` | `/checkout`, Medusa mode only | payment method; asking the customer to place the order |
+| `place_order` | `/checkout`, Medusa mode with `WEBMCP_PLACE_ORDER=true` | places the order; replaces `request_order_confirmation` |
 
-**Placing an order.** No tool places an order. `request_order_confirmation` opens a dialog (`OrderConfirmDialog.astro`) and waits. After the customer's click the page loads the checkout again: if the items, address, delivery, payment or total changed, it shows the new data and asks again. While the dialog is open, other tools that change something return `awaiting_user`. The dialog cannot recognise an agent that controls the customer's mouse — that is up to the browser or the agent.
+**Placing an order.** By default no tool places an order. `request_order_confirmation` opens a dialog (`OrderConfirmDialog.astro`) and waits. After the customer's click the page loads the checkout again: if the items, address, delivery, payment or total changed, it shows the new data and asks again. While the dialog is open, other tools that change something return `awaiting_user`. The dialog cannot recognise an agent that controls the customer's mouse — that is up to the browser or the agent.
+
+**Orders placed by the agent.** `WEBMCP_PLACE_ORDER=true` (read at runtime, `src/lib/webmcp/agent-orders.ts`) replaces the dialog with `place_order`. Only the exact value `true` turns it on. The same checks apply: a complete checkout, the total given by the agent, and fresh data before the order — a change returns `checkout_changed` and nothing is ordered. The tool has `consequentialHint`, so the browser may ask the customer, but the store does not know whether it did. The setting decides which tool is offered; it is not an access control on `/api/checkout`.
 
 **Privacy.** `get_checkout` returns which contact fields are filled in, not their values. `get_orders` omits the email, address and phone. Tool input is not logged. Tools are not exposed to other origins.
 
@@ -824,7 +827,7 @@ The store registers tools through the browser's WebMCP API (`document.modelConte
 - Locally: Chrome with `chrome://flags/#enable-webmcp-testing`; DevTools → Application → WebMCP lists the tools and runs them.
 - Production: WebMCP is an origin trial. Register the domain with [Chrome](https://developer.chrome.com/docs/ai/webmcp) and Edge, and put the tokens, comma-separated, in `WEBMCP_ORIGIN_TRIAL_TOKENS`. Tokens expire and need renewing. Prerendered pages (404, style guide) use the value from the build.
 
-**Tests:** `tests/webmcp/`, `tests/cart/no-order-calls.test.ts` (no tool calls order placement), E2E `e2e/mock/webmcp.spec.ts` and `e2e/medusa-down/webmcp.spec.ts` on the browser's own API.
+**Tests:** `tests/webmcp/`, `tests/cart/no-order-calls.test.ts` (no tool has its own path to order placement), E2E `e2e/mock/webmcp.spec.ts`, `e2e/medusa-down/webmcp.spec.ts` and `e2e/agent-orders/webmcp.spec.ts` on the browser's own API.
 
 ## Proposed implementation order
 

@@ -100,7 +100,7 @@ describe("no calls that finalize an order / payment", () => {
     expect(sources["/src/lib/store/adapters/mock/checkout.ts"]).toMatch(/placesOrders: false/);
   });
 
-  it("WebMCP: tools only ask for confirmation — the order is placed by the checkout page", () => {
+  it("WebMCP: tools have no path of their own to place an order — it always goes through the checkout page", () => {
     const users = Object.entries(sources).filter(([, source]) => source.includes("placeOrderRequest"));
     expect(users.map(([path]) => path).sort()).toEqual([
       "/src/components/checkout/checkout-client.ts",

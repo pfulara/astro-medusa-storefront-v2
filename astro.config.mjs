@@ -68,6 +68,8 @@ export default defineConfig({
       // Stage 13: signing secret for 3D model URLs (`/api/models/…`). Does not affect
       // the store mode. If missing → random per-process secret (src/lib/three/model-access-server.ts).
       MODEL_URL_SECRET: envField.string({ context: "server", access: "secret", optional: true }),
+      // `true` — a browser agent may place an order without the customer's confirmation dialog (src/lib/webmcp/agent-orders.ts).
+      WEBMCP_PLACE_ORDER: envField.string({ context: "server", access: "secret", optional: true }),
       // WebMCP origin trial tokens, comma-separated (one per browser vendor). Not confidential — they end up in
       // the page — but read at runtime like the other variables, so one build fits every domain.
       WEBMCP_ORIGIN_TRIAL_TOKENS: envField.string({ context: "server", access: "secret", optional: true }),

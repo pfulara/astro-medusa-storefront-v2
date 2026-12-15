@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CheckoutController, CheckoutSnapshot, OrderDecision } from "@/lib/checkout/controller";
 import type { CheckoutView } from "@/lib/checkout/view";
+import { parseAgentOrders } from "@/lib/webmcp/agent-orders";
 import type { WebMcpTool } from "@/lib/webmcp/register";
 import { createCheckoutTools } from "@/lib/webmcp/tools/checkout";
 import { awaitingUserError, setAwaitingUser } from "@/lib/webmcp/user-gate";
@@ -20,7 +21,7 @@ const view: CheckoutView = {
   review: { details, shippingName: "Courier", shippingPrice: "PLN 15.00", summary },
 };
 
-function setup(overrides: Partial<CheckoutSnapshot> = {}, decision: OrderDecision = { status: "declined" }) {
+function setup(overrides: Partial<CheckoutSnapshot> = {}, decision: OrderDecision = { status: "declined" }, agentOrders = false) {
   const snapshot: CheckoutSnapshot = {
     state: "ready",
     view,
@@ -32,12 +33,14 @@ function setup(overrides: Partial<CheckoutSnapshot> = {}, decision: OrderDecisio
   };
   const controller = {
     placesOrders: snapshot.placesOrders,
+    agentOrders,
     settled: vi.fn(async () => undefined),
     snapshot: () => snapshot,
     submitDetails: vi.fn<CheckoutController["submitDetails"]>(async () => ({ ok: true })),
     selectShipping: vi.fn<CheckoutController["selectShipping"]>(async () => ({ ok: true })),
     selectPayment: vi.fn<CheckoutController["selectPayment"]>(() => ({ ok: true })),
     requestOrder: vi.fn<CheckoutController["requestOrder"]>(async () => decision),
+    placeOrder: vi.fn<CheckoutController["placeOrder"]>(async () => decision),
   } satisfies CheckoutController;
   const tools = createCheckoutTools(controller);
   const run = async (name: string, input: unknown = {}) => {
@@ -98,6 +101,27 @@ describe("checkout tools", () => {
     expect(await run("request_order_confirmation", { expected_total: "PLN 444.00" })).toMatchObject(expected);
     expect(controller.requestOrder).toHaveBeenCalledWith("PLN 444.00", signal);
     expect(awaitingUserError()).toBeNull();
+  });
+
+  it("place_order replaces the confirmation only when the store allows it, never in demo mode", async () => {
+    const placed: OrderDecision = { status: "placed", displayId: "#7", total: "PLN 444.00" };
+    const names = (tools: WebMcpTool[]) => tools.map((tool) => tool.name);
+    expect(names(setup().tools)).not.toContain("place_order");
+    expect(names(setup({ placesOrders: false }, placed, true).tools)).not.toContain("place_order");
+
+    const { controller, tools, run } = setup({}, placed, true);
+    expect(names(tools)).not.toContain("request_order_confirmation");
+    expect(tools.find((tool) => tool.name === "place_order")?.annotations).toEqual({ consequentialHint: true });
+    expect(await run("get_checkout")).toMatchObject({ next_step: expect.stringContaining("only after they agree") });
+    await expect(run("place_order")).rejects.toThrow(/"expected_total" is required/);
+    expect(await run("place_order", { expected_total: "PLN 444.00" })).toMatchObject({ ok: true, status: "placed", order_number: "#7" });
+    expect(controller.placeOrder).toHaveBeenCalledExactlyOnceWith("PLN 444.00", signal);
+    expect(controller.requestOrder).not.toHaveBeenCalled();
+  });
+
+  it("the store setting: only an explicit “true” turns the customer's confirmation off", () => {
+    for (const value of [undefined, "", "false", "1", "yes", "ture"]) expect(parseAgentOrders(value), String(value)).toBe(false);
+    for (const value of ["true", " TRUE "]) expect(parseAgentOrders(value)).toBe(true);
   });
 
   it("other changes wait for the user's decision; a second request does not release the lock", async () => {

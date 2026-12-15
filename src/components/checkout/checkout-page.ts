@@ -101,6 +101,7 @@ function initCheckout(root: HTMLElement): CheckoutController | null {
   const touched = new Set<CheckoutField>();
   const prefill = readPrefill(root);
   const placesOrders = root.dataset["placesOrders"] === "true";
+  const agentOrders = root.dataset["agentOrders"] === "true";
   /** Selected payment provider — browser state, sent only when placing the order. */
   let selectedPayment: string | null = null;
   /** Shipping option selected automatically (the only one available) — only one attempt per option. */
@@ -628,29 +629,36 @@ function initCheckout(root: HTMLElement): CheckoutController | null {
     };
   }
 
-  async function requestOrder(expectedTotal: string, signal: AbortSignal): Promise<OrderDecision> {
-    const dialog = root.querySelector<HTMLDialogElement>("dialog[data-order-confirm]");
-    const failed = (code: string, message: string): OrderDecision => ({ status: "failed", error: { code, message } });
-    if (!placesOrders || !dialog) return failed("not_available", "This demo store does not place orders.");
-    if (dialog.open || placingOrder) return failed("awaiting_user", "The user is already deciding about this order.");
-    let shown = confirmData();
-    if (!shown) {
-      return failed("checkout_incomplete", "Complete the delivery details, the delivery option and the payment method first.");
+  const failed = (code: string, message: string): OrderDecision => ({ status: "failed", error: { code, message } });
+
+  /** The order for confirmation: complete, in the amount the agent expects; `submit` places it after checking the data again. */
+  function prepareOrder(
+    expectedTotal: string,
+    signal: AbortSignal,
+  ): { ok: true; data: ConfirmData; submit: () => Promise<ConfirmStep<OrderDecision>> } | { ok: false; decision: OrderDecision } {
+    if (placingOrder) return { ok: false, decision: failed("order_in_progress", "This order is already being placed.") };
+    const data = confirmData();
+    if (!data) {
+      return {
+        ok: false,
+        decision: failed("checkout_incomplete", "Complete the delivery details, the delivery option and the payment method first."),
+      };
     }
-    const total = plainText(shown.review.summary.total);
+    const total = plainText(data.review.summary.total);
     if (total !== plainText(expectedTotal)) {
-      return failed("total_mismatch", `The order total is ${total}. Tell the user before asking for confirmation.`);
+      return { ok: false, decision: failed("total_mismatch", `The order total is ${total}. Tell the user before continuing.`) };
     }
 
-    // The customer confirms exactly what they see: fresh data is compared before the order is placed.
-    const onConfirm = async (): Promise<ConfirmStep<OrderDecision>> => {
+    let agreed = data;
+    // Only the agreed data may be ordered: fresh data is compared before the order is placed.
+    const submit = async (): Promise<ConfirmStep<OrderDecision>> => {
       await reload();
       await automaticStep;
       const fresh = confirmData();
       if (!fresh) return { kind: "done", result: failed("checkout_incomplete", "The checkout changed and needs to be completed again.") };
       if (signal.aborted) return { kind: "done", result: { status: "cancelled" } };
-      if (JSON.stringify(fresh) !== JSON.stringify(shown)) {
-        shown = fresh;
+      if (JSON.stringify(fresh) !== JSON.stringify(agreed)) {
+        agreed = fresh;
         return { kind: "changed", data: fresh };
       }
       const response = await submitOrder();
@@ -658,14 +666,34 @@ function initCheckout(root: HTMLElement): CheckoutController | null {
       if (!response.ok) return { kind: "done", result: { status: "failed", error: response.error } };
       return { kind: "done", result: { status: "placed", displayId: response.order.displayId, total: plainText(fresh.review.summary.total) } };
     };
-    const outcome = await askForConfirmation(dialog, shown, signal, onConfirm);
+    return { ok: true, data, submit };
+  }
+
+  async function requestOrder(expectedTotal: string, signal: AbortSignal): Promise<OrderDecision> {
+    const dialog = root.querySelector<HTMLDialogElement>("dialog[data-order-confirm]");
+    if (!placesOrders || !dialog) return failed("not_available", "This store does not ask for order confirmation here.");
+    if (dialog.open) return failed("awaiting_user", "The user is already deciding about this order.");
+    const order = prepareOrder(expectedTotal, signal);
+    if (!order.ok) return order.decision;
+    const outcome = await askForConfirmation(dialog, order.data, signal, order.submit);
     return outcome.kind === "done" ? outcome.result : { status: outcome.kind };
+  }
+
+  async function placeOrder(expectedTotal: string, signal: AbortSignal): Promise<OrderDecision> {
+    if (!placesOrders || !agentOrders) return failed("not_available", "This store does not let an agent place orders.");
+    const order = prepareOrder(expectedTotal, signal);
+    if (!order.ok) return order.decision;
+    const step = await order.submit();
+    return step.kind === "done"
+      ? step.result
+      : failed("checkout_changed", "The order changed in the meantime and was not placed. Read get_checkout and check it with the user again.");
   }
 
   const firstLoad = reload();
 
   return {
     placesOrders,
+    agentOrders,
     async settled() {
       await firstLoad;
       await automaticStep;
@@ -715,6 +743,7 @@ function initCheckout(root: HTMLElement): CheckoutController | null {
       return { ok: true };
     },
     requestOrder,
+    placeOrder,
   };
 }
 

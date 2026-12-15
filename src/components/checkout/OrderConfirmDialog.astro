@@ -4,7 +4,8 @@ import { hintBase } from "@/components/ui/styles";
 
 /**
  * Order confirmation requested by a browser agent (WebMCP). The agent prepares
- * the checkout, but only the customer's click in this dialog places the order.
+ * the checkout, but the customer's click in this dialog places the order. Not rendered when the store
+ * lets agents place orders themselves (`WEBMCP_PLACE_ORDER`).
  * Filled in by `order-confirm.ts`. A modal <dialog>: Esc and “Cancel” decline,
  * and the focus starts on the safe choice.
  */

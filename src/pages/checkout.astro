@@ -17,6 +17,7 @@ import { buildCheckoutPrefill, type CheckoutPrefill } from "@/lib/checkout/prefi
 import { toStoreError } from "@/lib/store/errors";
 import { checkoutPlacesOrders } from "@/lib/store/services/checkout";
 import { customerAccountsAvailable, getCustomer, listAddresses } from "@/lib/store/services/customer";
+import { agentOrdersEnabled } from "@/lib/webmcp/agent-orders";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 
 export const prerender = false;
@@ -51,6 +52,6 @@ if (customerToken) {
     breadcrumb={[{ label: "Home", href: "/" }, { label: "Bag", href: "/cart" }, { label: "Checkout" }]}
   />
   <Section spacing="compact">
-    <CheckoutView prefill={prefill} placesOrders={placesOrders} />
+    <CheckoutView prefill={prefill} placesOrders={placesOrders} agentOrders={agentOrdersEnabled()} />
   </Section>
 </BaseLayout>

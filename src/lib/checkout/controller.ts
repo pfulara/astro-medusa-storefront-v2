@@ -33,6 +33,8 @@ export type OrderDecision =
 
 export interface CheckoutController {
   readonly placesOrders: boolean;
+  /** The store lets an agent place the order itself (`WEBMCP_PLACE_ORDER`). */
+  readonly agentOrders: boolean;
   /** Waits for the first load and for automatic steps in progress. */
   settled(): Promise<void>;
   snapshot(): CheckoutSnapshot;
@@ -42,4 +44,6 @@ export interface CheckoutController {
   selectPayment(methodId: string): StepResult;
   /** Asks the customer; the order is placed only after their click. */
   requestOrder(expectedTotal: string, signal: AbortSignal): Promise<OrderDecision>;
+  /** Places the order without asking on the page; only with `agentOrders`. */
+  placeOrder(expectedTotal: string, signal: AbortSignal): Promise<OrderDecision>;
 }

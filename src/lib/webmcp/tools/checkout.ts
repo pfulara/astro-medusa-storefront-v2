@@ -1,4 +1,4 @@
-import type { CheckoutController, CheckoutSnapshot, StepResult } from "@/lib/checkout/controller";
+import type { CheckoutController, CheckoutSnapshot, OrderDecision, StepResult } from "@/lib/checkout/controller";
 import type { CheckoutField, CheckoutFormValues } from "@/lib/store/checkout/details";
 import { CHECKOUT_FIELDS, OPTIONAL_CHECKOUT_FIELDS } from "@/lib/store/checkout/details";
 import { ToolInput } from "../input";
@@ -9,8 +9,9 @@ import { cartSummary } from "./cart";
 
 /**
  * Checkout tools. They never return the customer's contact details or address —
- * only which fields are filled in. The order is placed by the customer in a
- * dialog on the page (`request_order_confirmation`), never by a tool.
+ * only which fields are filled in. By default the order is placed by the customer in a
+ * dialog on the page (`request_order_confirmation`); `place_order` replaces that tool
+ * only when the store allows it (`WEBMCP_PLACE_ORDER`).
  */
 
 const FIELD_NAMES: Record<CheckoutField, string> = {
@@ -47,7 +48,7 @@ function currentStep(snapshot: CheckoutSnapshot): Step {
   return snapshot.placesOrders && snapshot.selectedPayment === null ? "payment" : "ready";
 }
 
-function nextStep(step: Step, placesOrders: boolean): string {
+function nextStep(step: Step, placesOrders: boolean, agentOrders: boolean): string {
   switch (step) {
     case "details":
       return "Call set_delivery_details with the missing fields. Ask the user for them, do not guess.";
@@ -56,11 +57,14 @@ function nextStep(step: Step, placesOrders: boolean): string {
     case "payment":
       return "Call select_payment_method.";
     case "ready":
-      return placesOrders ? "Summarize the order for the user, then call request_order_confirmation with this total." : DEMO_NOTE;
+      if (!placesOrders) return DEMO_NOTE;
+      return agentOrders
+        ? "Summarize the items, delivery, payment and total for the user. Call place_order with this total only after they agree."
+        : "Summarize the order for the user, then call request_order_confirmation with this total.";
   }
 }
 
-export function checkoutResult(snapshot: CheckoutSnapshot): ToolResult {
+export function checkoutResult(snapshot: CheckoutSnapshot, agentOrders: boolean): ToolResult {
   const { view } = snapshot;
   if (snapshot.state === "empty") return toolError("cart_empty", "The bag is empty. Add a product with add_to_cart first.");
   if (!view || snapshot.state !== "ready") return toolError("checkout_unavailable", "The checkout could not be loaded. Try again in a moment.");
@@ -69,7 +73,7 @@ export function checkoutResult(snapshot: CheckoutSnapshot): ToolResult {
   return {
     ok: true,
     step,
-    next_step: nextStep(step, snapshot.placesOrders),
+    next_step: nextStep(step, snapshot.placesOrders, agentOrders),
     ...(step === "details"
       ? {
           filled_fields: snapshot.filledFields.map((field) => FIELD_NAMES[field]),
@@ -124,7 +128,7 @@ export function createCheckoutTools(checkout: CheckoutController): WebMcpTool[] 
     if (!result.ok) return stepError(result);
     // The only delivery option is selected automatically — the result should already include it.
     await checkout.settled();
-    return checkoutResult(checkout.snapshot());
+    return checkoutResult(checkout.snapshot(), checkout.agentOrders);
   }
 
   const tools: WebMcpTool[] = [
@@ -138,7 +142,7 @@ export function createCheckoutTools(checkout: CheckoutController): WebMcpTool[] 
       execute: async (raw) => {
         ToolInput.read(raw, []);
         await checkout.settled();
-        return checkoutResult(checkout.snapshot());
+        return checkoutResult(checkout.snapshot(), checkout.agentOrders);
       },
     },
     {
@@ -190,41 +194,65 @@ export function createCheckoutTools(checkout: CheckoutController): WebMcpTool[] 
         return change(() => checkout.selectPayment(methodId));
       },
     },
-    {
-      name: "request_order_confirmation",
-      description:
-        "Ask the user to place the order. Opens a dialog with the items, address, payment and total, and waits for the user's decision; " +
-        "the order is placed only when the user confirms in the dialog. Returns status placed, declined or cancelled.",
-      inputSchema: {
-        type: "object",
-        properties: { expected_total: { type: "string", description: "total from get_checkout that the user agreed to." } },
-        required: ["expected_total"],
-        additionalProperties: false,
-      },
-      annotations: { consequentialHint: true },
-      execute: async (raw, signal) => {
-        const input = ToolInput.read(raw, ["expected_total"]);
-        const expectedTotal = input.text("expected_total");
-        const blocked = awaitingUserError();
-        if (blocked) return blocked;
-        setAwaitingUser(true);
-        try {
-          await checkout.settled();
-          const decision = await checkout.requestOrder(expectedTotal, signal);
-          switch (decision.status) {
-            case "placed":
-              return { ok: true, status: "placed", order_number: decision.displayId, total: decision.total };
-            case "declined":
-              return { ok: true, status: "declined", message: "The user did not place the order. Ask what they would like to change." };
-            case "cancelled":
-              return { ok: true, status: "cancelled", message: "The request was cancelled and no order was placed." };
-            case "failed":
-              return toolError(decision.error.code, decision.error.message);
-          }
-        } finally {
-          setAwaitingUser(false);
-        }
-      },
-    },
+    checkout.agentOrders ? placeOrderTool(checkout) : requestConfirmationTool(checkout),
   ];
+}
+
+const EXPECTED_TOTAL_SCHEMA = {
+  type: "object",
+  properties: { expected_total: { type: "string", description: "total from get_checkout that the user agreed to." } },
+  required: ["expected_total"],
+  additionalProperties: false,
+};
+
+/** Runs the last step with the other changes blocked, and describes the outcome. */
+async function finishOrder(
+  checkout: CheckoutController,
+  raw: unknown,
+  order: (expectedTotal: string) => Promise<OrderDecision>,
+): Promise<ToolResult> {
+  const expectedTotal = ToolInput.read(raw, ["expected_total"]).text("expected_total");
+  const blocked = awaitingUserError();
+  if (blocked) return blocked;
+  setAwaitingUser(true);
+  try {
+    await checkout.settled();
+    const decision = await order(expectedTotal);
+    switch (decision.status) {
+      case "placed":
+        return { ok: true, status: "placed", order_number: decision.displayId, total: decision.total };
+      case "declined":
+        return { ok: true, status: "declined", message: "The user did not place the order. Ask what they would like to change." };
+      case "cancelled":
+        return { ok: true, status: "cancelled", message: "The request was cancelled and no order was placed." };
+      case "failed":
+        return toolError(decision.error.code, decision.error.message);
+    }
+  } finally {
+    setAwaitingUser(false);
+  }
+}
+
+function requestConfirmationTool(checkout: CheckoutController): WebMcpTool {
+  return {
+    name: "request_order_confirmation",
+    description:
+      "Ask the user to place the order. Opens a dialog with the items, address, payment and total, and waits for the user's decision; " +
+      "the order is placed only when the user confirms in the dialog. Returns status placed, declined or cancelled.",
+    inputSchema: EXPECTED_TOTAL_SCHEMA,
+    annotations: { consequentialHint: true },
+    execute: (raw, signal) => finishOrder(checkout, raw, (expectedTotal) => checkout.requestOrder(expectedTotal, signal)),
+  };
+}
+
+function placeOrderTool(checkout: CheckoutController): WebMcpTool {
+  return {
+    name: "place_order",
+    description:
+      "Place the order now, with the delivery, payment method and address chosen in the checkout. This is a real, binding purchase and cannot be undone here. " +
+      "Call it only after the user has seen the items, delivery, payment and total and explicitly agreed to buy. Returns the order number.",
+    inputSchema: EXPECTED_TOTAL_SCHEMA,
+    annotations: { consequentialHint: true },
+    execute: (raw, signal) => finishOrder(checkout, raw, (expectedTotal) => checkout.placeOrder(expectedTotal, signal)),
+  };
 }
