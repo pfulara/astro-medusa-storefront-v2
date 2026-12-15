@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { LOCAL_MODELS_SKIP_REASON, localModelsAvailable } from "../../tests/local-models";
 import { callTool, toolNames, WEBMCP_LAUNCH } from "../webmcp";
 
 /** WebMCP in demo mode: the whole path to the checkout summary using only the tools. */
@@ -66,4 +67,37 @@ test("a cart change on the checkout page refreshes the summary", async ({ page }
   await callTool(page, "add_to_cart", item);
   expect(await callTool(page, "get_checkout")).toMatchObject({ ok: true, cart: { item_count: 2, subtotal: "PLN 178.00" } });
   await expect(page.locator("[data-summary-totals] [data-slot='count']")).toHaveText("2 items");
+});
+
+test("custom design: visible in the customizer, then in the bag", async ({ page }) => {
+  test.skip(!localModelsAvailable, LOCAL_MODELS_SKIP_REASON);
+  await page.goto("/products/urban-runner");
+  const start = await callTool(page, "customize_sneaker");
+  await expect(page.locator("[data-customizer-panel]")).toBeHidden();
+  const [palette] = start["available_colors"] as { parts: string[]; colors: string[] }[];
+  const part = palette?.parts[0] ?? "";
+  const color = palette?.colors.find((name) => name !== (start["parts"] as Record<string, string>)[part]) ?? "";
+
+  expect(await callTool(page, "customize_sneaker", { parts: { [part]: "No such color" } })).toMatchObject({ ok: false, error: { code: "invalid_design" } });
+  const designed = await callTool(page, "customize_sneaker", { parts: { [part]: color } });
+  expect(designed).toMatchObject({ ok: true, is_custom: true, parts: { [part]: color } });
+  await expect(page.locator("[data-customizer-panel]")).toBeVisible();
+  await expect(page.locator("[data-customizer-design-id]")).toHaveText(String(designed["design_id"]));
+  await expect(page.locator("[data-sneaker-customizer] [data-model-viewer]")).toHaveAttribute("data-state", "ready", { timeout: 15_000 });
+
+  expect(
+    await callTool(page, "add_custom_design_to_cart", { design_id: designed["design_id"], options: { Size: "41" } }),
+  ).toMatchObject({ ok: true, items: [{ design_id: designed["design_id"], unit_price: "PLN 559.00" }] });
+
+  // Back to a standard colorway: the design is no longer custom and the purchase panel follows.
+  const colorway = (designed["colorways"] as string[])[0] ?? "";
+  expect(await callTool(page, "customize_sneaker", { colorway })).toMatchObject({ ok: true, is_custom: false, colorway });
+  await expect(page.locator("[data-variant-form] [data-selected-value]").first()).toHaveText(colorway);
+});
+
+test("order history is not offered without a signed-in customer", async ({ page, request }) => {
+  await page.goto("/");
+  expect(await callTool(page, "get_cart")).toMatchObject({ ok: true, item_count: 0 });
+  expect(await toolNames(page)).not.toContain("get_orders");
+  expect((await request.get("/api/account/orders")).status()).toBe(401);
 });

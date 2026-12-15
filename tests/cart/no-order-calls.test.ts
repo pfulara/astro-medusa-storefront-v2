@@ -146,9 +146,18 @@ describe("no calls that finalize an order / payment", () => {
     }
   });
 
+  it("the orders endpoint only answers GET", () => {
+    const endpoint = sources["/src/pages/api/account/orders.ts"] ?? "";
+    expect([...endpoint.matchAll(/export const ([A-Z]+): APIRoute/g)].map((match) => match[1])).toEqual(["GET"]);
+  });
+
   it("the only confirmation page is /order/confirmed/[id]", () => {
     // Stage 17: the customer's order history (`/account/orders`) — view only.
-    const pages = Object.keys(sources).filter((path) => path.startsWith("/src/pages/") && !path.startsWith("/src/pages/account/orders/"));
+    // `/api/account/orders` is the same history as JSON for WebMCP tools (GET only — test below).
+    const pages = Object.keys(sources).filter(
+      (path) =>
+        path.startsWith("/src/pages/") && !path.startsWith("/src/pages/account/orders/") && path !== "/src/pages/api/account/orders.ts",
+    );
     expect(pages.filter((path) => /order|confirmation|success|thank/i.test(path))).toEqual(["/src/pages/order/confirmed/[id].astro"]);
   });
 });
