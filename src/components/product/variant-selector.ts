@@ -44,7 +44,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /** Narrow shape check of server data (system boundary). */
-function readPurchaseData(root: HTMLElement): PurchaseData | null {
+export function readPurchaseData(root: HTMLElement): PurchaseData | null {
   const source = root.querySelector<HTMLScriptElement>("script[data-purchase-data]");
   if (!source?.textContent) return null;
   try {

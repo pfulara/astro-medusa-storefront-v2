@@ -45,7 +45,11 @@ const compactViewer = "max-lg:group-data-customizing/pdp:aspect-auto max-lg:grou
 }
 
 <script>
+  import { getModelContext } from "@/lib/webmcp/support";
   import { initSneakerCustomizers } from "./sneaker-customizer";
 
-  initSneakerCustomizers();
+  const [customizer] = initSneakerCustomizers();
+  if (customizer && getModelContext()) {
+    void import("@/components/webmcp/customizer-tools").then((module) => module.registerCustomizerTools(customizer));
+  }
 </script>

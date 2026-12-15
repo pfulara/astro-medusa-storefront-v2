@@ -1,4 +1,5 @@
 import { specFromConfig, type CustomizerConfig } from "@/lib/product/customizer";
+import type { CustomizerController } from "@/lib/product/customizer-controller";
 import { CUSTOMIZER_CHANGE_EVENT, type CustomizerChangeDetail } from "@/lib/product/customizer-events";
 import { PURCHASE_CHANGE_EVENT, PURCHASE_SELECT_OPTION_EVENT, readPurchaseChange } from "@/lib/product/purchase-events";
 import { parseProductCustomizer } from "@/lib/store/customizer";
@@ -6,6 +7,7 @@ import type { CustomizerSpec } from "@/lib/three/customizer-spec";
 import {
   findPreset,
   getSwatchName,
+  getZoneSwatches,
   saveDesign,
   toZoneAppearances,
   ZONE_LABELS,
@@ -20,7 +22,7 @@ import {
   setZoneColor,
   startDesign,
 } from "@/lib/three/design-state";
-import { MODEL_ZONES, parseSneakerModel, type ModelZone } from "@/lib/three/model-types";
+import { MODEL_ZONES, parseSneakerModel, type HexColor, type ModelZone } from "@/lib/three/model-types";
 import { customizeModelViewer, updateModelViewerAppearance } from "./model-viewer";
 
 /**
@@ -81,7 +83,13 @@ function readConfig(root: HTMLElement): CustomizerConfig | null {
   }
 }
 
-function initCustomizer(root: HTMLElement): void {
+/** The customizer panel next to the model — opened the same way as by the “Customize” button. */
+function showPanel(): void {
+  const panel = document.querySelector<HTMLElement>("[data-customizer-panel]");
+  if (panel?.hidden) document.querySelector<HTMLElement>("[data-customizer-open]:not([hidden])")?.click();
+}
+
+function initCustomizer(root: HTMLElement): CustomizerController | null {
   const config = readConfig(root);
   const spec = config ? specFromConfig(config) : null;
   const viewer = root.querySelector<HTMLElement>("[data-model-viewer]");
@@ -90,9 +98,9 @@ function initCustomizer(root: HTMLElement): void {
   const controls = controlsId ? document.getElementById(controlsId) : null;
   if (!config || !spec?.ok || !viewer || !controls) {
     console.error(`[customizer] markup or configuration is invalid${spec && !spec.ok ? ` (${spec.error})` : ""}; the customizer is disabled`);
-    return;
+    return null;
   }
-  startCustomizer(root, config, spec.spec, viewer, controls);
+  return startCustomizer(root, config, spec.spec, viewer, controls);
 }
 
 function startCustomizer(
@@ -101,7 +109,7 @@ function startCustomizer(
   spec: CustomizerSpec,
   viewer: HTMLElement,
   controls: HTMLElement,
-): void {
+): CustomizerController {
   const storage = getBrowserStorage();
   let selectedColor = config.selectedColor;
   let start = startDesign(spec, selectedColor);
@@ -197,18 +205,22 @@ function startCustomizer(
     commit(start, color ? `${color} colorway` : "Colorway cleared");
   }
 
+  /** Colorway = variant color: sets the design and selects the color in the purchase panel. */
+  function chooseColorway(color: string, force = false): void {
+    selectColor(color, force);
+    if (!config.colorOptionId) return;
+    document.dispatchEvent(
+      new CustomEvent(PURCHASE_SELECT_OPTION_EVENT, {
+        detail: { productId: config.productId, optionId: config.colorOptionId, value: color },
+      }),
+    );
+  }
+
   controls.addEventListener("change", (event) => {
     const input = event.target;
     if (!(input instanceof HTMLInputElement)) return;
     if (input.dataset["customizerPreset"] !== undefined) {
-      selectColor(input.value);
-      if (config.colorOptionId) {
-        document.dispatchEvent(
-          new CustomEvent(PURCHASE_SELECT_OPTION_EVENT, {
-            detail: { productId: config.productId, optionId: config.colorOptionId, value: input.value },
-          }),
-        );
-      }
+      chooseColorway(input.value);
       return;
     }
     if (input.dataset["customizerSwatch"] === undefined) return;
@@ -260,11 +272,61 @@ function startCustomizer(
 
   render();
   emitChange();
+
+  return {
+    state: () => ({
+      productId: config.productId,
+      colorOptionId: config.colorOptionId,
+      colorway: selectedColor,
+      custom: !isSameDesign(design, start),
+      design: saveDesign(design),
+      colorways: spec.presets.map((preset) => ({ name: preset.id, soldOut: config.soldOutColors.includes(preset.id) })),
+      zones: spec.zones.map((zone) => {
+        const color = design.zones[zone];
+        return {
+          zone,
+          color: color ? getSwatchName(spec, zone, color) : null,
+          available: !unavailable.has(zone),
+          colors: getZoneSwatches(spec, zone).map((swatch) => swatch.name),
+        };
+      }),
+    }),
+    apply(change) {
+      if (viewerFailed) return { ok: false, message: "Customization needs the 3D view, which isn't available right now." };
+      const { colorway } = change;
+      if (colorway !== null) {
+        if (!spec.presets.some((preset) => preset.id === colorway)) return { ok: false, message: `Unknown colorway "${colorway}".` };
+        if (config.soldOutColors.includes(colorway) && colorway !== selectedColor) {
+          return { ok: false, message: `The colorway "${colorway}" is sold out.` };
+        }
+      }
+      const colors: [ModelZone, HexColor][] = [];
+      for (const [zone, requested] of Object.entries(change.zones)) {
+        if (!isZone(zone) || !spec.zones.includes(zone) || unavailable.has(zone)) return { ok: false, message: `This shoe has no part "${zone}".` };
+        const swatch = getZoneSwatches(spec, zone).find(
+          (candidate) => candidate.name.toLowerCase() === requested.toLowerCase() || candidate.hex === requested.toUpperCase(),
+        );
+        if (!swatch) return { ok: false, message: `The color "${requested}" is not available for "${zone}".` };
+        colors.push([zone, swatch.hex]);
+      }
+
+      showPanel();
+      if (colorway !== null) chooseColorway(colorway, true);
+      if (colors.length > 0) {
+        const next = colors.reduce((current, [zone, hex]) => setZoneColor(current, spec, zone, hex), design);
+        commit(next, colors.map(([zone, hex]) => `${ZONE_LABELS[zone]}: ${getSwatchName(spec, zone, hex)}`).join(", "));
+      }
+      return { ok: true };
+    },
+  };
 }
 
-export function initSneakerCustomizers(): void {
+export function initSneakerCustomizers(): CustomizerController[] {
+  const controllers: CustomizerController[] = [];
   for (const root of document.querySelectorAll<HTMLElement>("[data-sneaker-customizer]:not([data-customizer-ready])")) {
     root.dataset["customizerReady"] = "";
-    initCustomizer(root);
+    const controller = initCustomizer(root);
+    if (controller) controllers.push(controller);
   }
+  return controllers;
 }
