@@ -118,5 +118,11 @@ const canonicalUrl = noindex ? null : (canonical ?? null);
     </main>
     <Footer />
     <CartDrawer />
+    <script>
+      import { getModelContext } from "@/lib/webmcp/support";
+
+      // WebMCP: tools for browser agents — the code loads only where the browser supports them.
+      if (getModelContext()) void import("@/components/webmcp/global-tools").then((module) => module.registerGlobalTools());
+    </script>
   </body>
 </html>

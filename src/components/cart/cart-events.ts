@@ -19,6 +19,6 @@ export function readCartAdded(event: Event): CartAddedDetail | null {
   const { cart, lineItemId, notices } = event.detail;
   if (!isRecord(cart) || !Array.isArray(cart["items"]) || !Array.isArray(notices)) return null;
   if (lineItemId !== null && typeof lineItemId !== "string") return null;
-  // The event is sent only by add-to-bag.ts from a response checked by cart-client.ts.
+  // The event is sent only by cart/add-to-bag.ts from a response checked by cart-client.ts.
   return event.detail as unknown as CartAddedDetail;
 }

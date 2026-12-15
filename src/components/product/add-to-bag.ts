@@ -1,7 +1,6 @@
 import { readCustomizerChange, CUSTOMIZER_CHANGE_EVENT } from "@/lib/product/customizer-events";
 import { PURCHASE_CHANGE_EVENT } from "@/lib/product/purchase-events";
-import { CART_ADDED_EVENT, type CartAddedDetail } from "@/components/cart/cart-events";
-import { cartRequest } from "@/components/cart/cart-client";
+import { addToBag } from "@/components/cart/add-to-bag";
 
 /**
  * “Add to bag” in the purchase panel. The button is active only for a complete,
@@ -72,20 +71,14 @@ function initPanel(root: HTMLElement): void {
     pending = true;
     error = null;
     render();
-    const response = await cartRequest({
-      action: "add",
+    const response = await addToBag({
       productId,
       variantId,
       quantity: 1,
       design: design?.custom ? design.design : null,
     });
     pending = false;
-    if (response.ok) {
-      const detail: CartAddedDetail = { cart: response.cart, lineItemId: response.lineItemId, notices: response.notices };
-      document.dispatchEvent(new CustomEvent(CART_ADDED_EVENT, { detail }));
-    } else {
-      error = response.error.message;
-    }
+    if (!response.ok) error = response.error.message;
     render();
   });
 
