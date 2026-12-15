@@ -111,7 +111,8 @@ export function askForConfirmation<T>(
     // Esc: not while the order is being placed.
     dialog.addEventListener("cancel", (event) => busy && event.preventDefault(), options);
     // The browser may close the dialog despite `preventDefault` (a repeated Esc) — then the result of `onConfirm` decides.
-    dialog.addEventListener("close", () => !busy && finish(() => resolve({ kind: "declined" })), options);
+    // `close` arrives asynchronously: one from the previous request must not decline this one, whose dialog is open.
+    dialog.addEventListener("close", () => !busy && !dialog.open && finish(() => resolve({ kind: "declined" })), options);
     signal.addEventListener("abort", () => !busy && finish(() => resolve({ kind: "cancelled" })), options);
 
     fill(dialog, data);

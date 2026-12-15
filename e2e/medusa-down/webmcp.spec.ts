@@ -113,6 +113,27 @@ test("declining (button, Esc) and an agent giving up place no order", async ({ p
   expect(await callTool(page, "get_checkout")).toMatchObject({ ok: true, step: "ready" });
 });
 
+test("asking again right after a refusal opens a new dialog that waits for the user", async ({ page }) => {
+  const { state, dialog, confirm, cancel } = await stubCheckout(page);
+  // Both requests in one script: no pause in which the `close` event of the first dialog could pass.
+  const results = page.evaluate(async () => {
+    const context = Reflect.get(document, "modelContext") as {
+      getTools(): Promise<{ name: string }[]>;
+      executeTool(tool: object, input: object): Promise<string>;
+    };
+    const tool = (await context.getTools()).find((candidate) => candidate.name === "request_order_confirmation");
+    if (!tool) throw new Error("no tool");
+    const ask = async () => (JSON.parse(await context.executeTool(tool, { expected_total: "PLN 444.00" })) as { status: string }).status;
+    return [await ask(), await ask()];
+  });
+  await cancel.click();
+  await page.waitForTimeout(200);
+  await expect(dialog).toBeVisible();
+  await confirm.click();
+  expect(await results).toEqual(["declined", "placed"]);
+  expect(state.orders).toBe(1);
+});
+
 test("a different total: refused up front, and confirmed again when it changes under the dialog", async ({ page }) => {
   const { state, dialog, confirm } = await stubCheckout(page);
   expect(await request(page, "PLN 400.00")).toMatchObject({ ok: false, error: { code: "total_mismatch" } });
